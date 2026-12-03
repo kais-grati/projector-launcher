@@ -5,7 +5,9 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.Rect;
 import android.graphics.drawable.GradientDrawable;
+import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -22,11 +24,16 @@ public class MovieSection extends FrameLayout {
     private static final int MUTED = Ui.MUTED;
     private static final int ACCENT = Ui.ACCENT;
     private static final int STAGE = 0xFF0A0E13;
+    private static final float FOCUS_SCALE = 1.015f;
+    private static final int FOCUS_DURATION = 120;
+    private static final int TOP_INSET = 96;
+    private static final int RECENT_TOP_INSET = 132;
 
     private final ImageView backdropA, backdropB;
     private boolean topLayer;
     private String currentBackdrop = "";
     private final LinearLayout content;
+    private View topRow;
 
     public MovieSection(Context context) {
         super(context);
@@ -65,10 +72,20 @@ public class MovieSection extends FrameLayout {
         Jellyfin.fetchFeed(this::applyFeed);
     }
 
+    /** Scroll target used by the home scroller to keep chrome and captions visible. */
+    int focusScrollTarget(Rect rect) {
+        int sectionTop = getTop() + content.getTop();
+        int localTop = rect.top - getTop();
+        if (topRow != null && localTop >= topRow.getTop() && localTop < topRow.getBottom()) {
+            return Math.max(0, sectionTop - dp(TOP_INSET));
+        }
+        return Math.max(0, rect.top - dp(RECENT_TOP_INSET));
+    }
+
     private void buildAll(Jellyfin.Feed feed) {
         addSectionHead("Movies", "Jellyfin / Kais / " + feed.total + " movies");
-        addTop(feed);
-        addRecent(feed.recent);
+        int consumed = addTop(feed);
+        addRecent(feed.recent, consumed);
         setBackdrop(feed.hero.backdropUrl());
     }
 
@@ -83,9 +100,9 @@ public class MovieSection extends FrameLayout {
         LinearLayout head = new LinearLayout(getContext());
         head.setGravity(Gravity.BOTTOM);
         head.setOrientation(LinearLayout.HORIZONTAL);
-        TextView t = text(title, 20.2f, BONE, 600);
+        TextView t = text(title, 22f, BONE, 600);
         t.setLetterSpacing(-.03f);
-        TextView s = text(sub, 9.5f, MUTED, 400);
+        TextView s = text(sub, 10.5f, MUTED, 400);
         head.addView(t, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         head.addView(s);
@@ -99,9 +116,9 @@ public class MovieSection extends FrameLayout {
         LinearLayout head = new LinearLayout(getContext());
         head.setGravity(Gravity.BOTTOM);
         head.setOrientation(LinearLayout.HORIZONTAL);
-        head.addView(text(label, 14f, 0xDBEEF4F8, 600),
+        head.addView(text(label, 15f, 0xDBEEF4F8, 600),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        head.addView(text(note, 9f, MUTED, 500));
+        head.addView(text(note, 10f, MUTED, 500));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.topMargin = dp(22);
@@ -110,9 +127,10 @@ public class MovieSection extends FrameLayout {
     }
 
     /** Feature on the left, a live "Up next" column on the right: same height, shared baseline. */
-    private void addTop(Jellyfin.Feed feed) {
+    private int addTop(Jellyfin.Feed feed) {
         LinearLayout row = new LinearLayout(getContext());
         row.setOrientation(LinearLayout.HORIZONTAL);
+        topRow = row;
 
         View feature = buildFeature(feed.hero);
         LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(dp(498), dp(367));
@@ -122,26 +140,39 @@ public class MovieSection extends FrameLayout {
         LinearLayout side = new LinearLayout(getContext());
         side.setOrientation(LinearLayout.VERTICAL);
 
-        TextView upNext = text("Up next", 13.5f, 0xDBEEF4F8, 600);
+        TextView upNext = text("Up next", 14f, 0xDBEEF4F8, 600);
         upNext.setGravity(Gravity.CENTER_VERTICAL);
         side.addView(upNext, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(18)));
 
+        int consumed = 0;
         if (feed.resume != null) {
-            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, dp(205));
-            clp.topMargin = dp(13);
-            side.addView(buildContinue(feed.resume), clp);
+            side.addView(buildContinue(feed.resume, true), sideCardParams(205));
+        } else if (!feed.recent.isEmpty()) {
+            side.addView(buildContinue(feed.recent.get(0), false), sideCardParams(205));
+            consumed = 1;
+        } else {
+            side.addView(buildEmptyCard("Nothing queued", "New movies will appear here"),
+                    sideCardParams(205));
         }
-        if (!feed.recent.isEmpty()) {
-            LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, dp(98));
-            mlp.topMargin = dp(13);
-            side.addView(buildMini(feed.recent.get(0)), mlp);
+
+        if (feed.recent.size() > consumed) {
+            side.addView(buildMini(feed.recent.get(consumed)), sideCardParams(98));
+            consumed++;
+        } else {
+            side.addView(buildEmptyMini(), sideCardParams(98));
         }
 
         row.addView(side, new LinearLayout.LayoutParams(dp(359), dp(347)));
         content.addView(row);
+        return consumed;
+    }
+
+    private LinearLayout.LayoutParams sideCardParams(int heightDp) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(heightDp));
+        lp.topMargin = dp(13);
+        return lp;
     }
 
     private View buildFeature(Jellyfin.Movie movie) {
@@ -175,12 +206,13 @@ public class MovieSection extends FrameLayout {
         copy.setOrientation(LinearLayout.VERTICAL);
         copy.setPadding(dp(27), 0, dp(27), dp(27));
         TextView kicker = text("Recently added / " + (movie.isEpisode ? "Series" : "Film"),
-                9.5f, 0xC7EEF4F8, 600);
+                10.5f, 0xC7EEF4F8, 600);
         TextView title = serifText(movie.heading(), 44f, BONE);
         title.setMaxLines(2);
         title.setIncludeFontPadding(false);
         title.setLineSpacing(0f, .95f);
-        TextView meta = text(movie.meta(), 10f, MUTED, 400);
+        title.setEllipsize(TextUtils.TruncateAt.END);
+        TextView meta = text(movie.meta(), 10.5f, MUTED, 400);
         copy.addView(kicker);
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -201,7 +233,7 @@ public class MovieSection extends FrameLayout {
         pill.setPadding(dp(13), dp(8), dp(13), dp(8));
         PlayTri tri = new PlayTri(getContext());
         pill.addView(tri, new LinearLayout.LayoutParams(dp(7), dp(7)));
-        TextView play = text("Play in Wholphin", 10f, 0xFF07130B, 600);
+        TextView play = text("Play in Wholphin", 10.5f, 0xFF07130B, 600);
         LinearLayout.LayoutParams ptlp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         ptlp.leftMargin = dp(5);
@@ -243,13 +275,13 @@ public class MovieSection extends FrameLayout {
         wrap.setOnFocusChangeListener((v, has) -> {
             ring.setFocused(has);
             if (has) setBackdrop(movie.backdropUrl());
-            hero.animate().scaleX(has ? 1.005f : 1f).scaleY(has ? 1.005f : 1f)
-                    .setDuration(130).start();
+            hero.animate().scaleX(has ? FOCUS_SCALE : 1f).scaleY(has ? FOCUS_SCALE : 1f)
+                    .setDuration(FOCUS_DURATION).start();
         });
         return wrap;
     }
 
-    private View buildContinue(Jellyfin.Movie movie) {
+    private View buildContinue(Jellyfin.Movie movie, boolean resume) {
         FrameLayout card = new FrameLayout(getContext());
         card.setFocusable(true);
         card.setClipChildren(true);
@@ -276,25 +308,29 @@ public class MovieSection extends FrameLayout {
         LinearLayout copy = new LinearLayout(getContext());
         copy.setOrientation(LinearLayout.VERTICAL);
         copy.setPadding(dp(13), 0, dp(13), dp(14));
-        TextView title = text(movie.title, 15f, BONE, 600);
+        TextView title = text(movie.title, 16f, BONE, 600);
         title.setMaxLines(2);
-        TextView meta = text(continueMeta(movie), 9f, 0xB3EEF4F8, 400);
+        title.setEllipsize(TextUtils.TruncateAt.END);
+        TextView meta = text(resume ? continueMeta(movie) : movie.meta(),
+                10f, 0xB3EEF4F8, 400);
         copy.addView(title);
         copy.addView(meta);
         card.addView(copy, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.BOTTOM));
 
-        ProgressLine bar = new ProgressLine(getContext(), movie.progress());
-        card.addView(bar, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(2.5f), Gravity.BOTTOM));
+        if (resume) {
+            ProgressLine bar = new ProgressLine(getContext(), movie.progress());
+            card.addView(bar, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(3f), Gravity.BOTTOM));
+        }
 
         card.setOnClickListener(v -> play(movie));
         card.setOnFocusChangeListener((v, has) -> {
             ring.setFocused(has);
             if (has) setBackdrop(movie.backdropUrl());
-            v.animate().scaleX(has ? 1.015f : 1f).scaleY(has ? 1.015f : 1f)
-                    .setDuration(120).start();
+            v.animate().scaleX(has ? FOCUS_SCALE : 1f).scaleY(has ? FOCUS_SCALE : 1f)
+                    .setDuration(FOCUS_DURATION).start();
         });
         return card;
     }
@@ -302,9 +338,47 @@ public class MovieSection extends FrameLayout {
     private String continueMeta(Jellyfin.Movie movie) {
         String pct = Math.round(movie.progress() * 100) + "% watched";
         if (movie.isEpisode) {
-            return movie.series + " / S" + movie.season + "E" + movie.episode + " / " + pct;
+            StringBuilder sb = new StringBuilder();
+            if (!movie.series.isEmpty()) sb.append(movie.series);
+            if (movie.season > 0 && movie.episode > 0) {
+                if (sb.length() > 0) sb.append(" / ");
+                sb.append("S").append(movie.season).append("E").append(movie.episode);
+            }
+            if (sb.length() > 0) sb.append(" / ");
+            return sb.append(pct).toString();
         }
         return (movie.year > 0 ? movie.year + " / " : "") + pct;
+    }
+
+    private View buildEmptyCard(String title, String body) {
+        LinearLayout card = new LinearLayout(getContext());
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setGravity(Gravity.BOTTOM);
+        card.setPadding(dp(13), dp(13), dp(13), dp(14));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(STAGE);
+        bg.setCornerRadius(dp(10));
+        card.setBackground(bg);
+        card.addView(text(title, 15f, BONE, 600));
+        TextView sub = text(body, 10f, MUTED, 400);
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        slp.topMargin = dp(4);
+        card.addView(sub, slp);
+        return card;
+    }
+
+    private View buildEmptyMini() {
+        LinearLayout row = new LinearLayout(getContext());
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(12), 0, dp(12), 0);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0x08FFFFFF);
+        bg.setCornerRadius(dp(8));
+        bg.setStroke(1, 0x14EEF4F8);
+        row.setBackground(bg);
+        row.addView(text("No recent additions", 11f, MUTED, 500));
+        return row;
     }
 
     private View buildMini(Jellyfin.Movie movie) {
@@ -330,34 +404,41 @@ public class MovieSection extends FrameLayout {
 
         LinearLayout copy = new LinearLayout(getContext());
         copy.setOrientation(LinearLayout.VERTICAL);
-        copy.setPadding(dp(12), 0, dp(10), 0);
-        TextView title = text(movie.title, 12.5f, BONE, 600);
+        copy.setPadding(dp(12), 0, dp(12), 0);
+        TextView title = text(movie.title, 13f, BONE, 600);
         title.setMaxLines(2);
-        TextView year = text(String.valueOf(movie.year), 8.5f, MUTED, 500);
+        title.setEllipsize(TextUtils.TruncateAt.END);
+        TextView year = text(movie.year > 0 ? String.valueOf(movie.year) : "", 10f, MUTED, 500);
         year.setMaxLines(1);
         copy.addView(title, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         LinearLayout.LayoutParams ylp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         ylp.topMargin = dp(3);
         copy.addView(year, ylp);
-        row.addView(copy, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        row.addView(copy, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         row.setOnClickListener(v -> play(movie));
         row.setOnFocusChangeListener((v, has) -> {
             ring.setFocused(has);
             if (has) setBackdrop(movie.backdropUrl());
-            v.animate().scaleX(has ? 1.02f : 1f).scaleY(has ? 1.02f : 1f)
-                    .setDuration(120).start();
+            v.animate().scaleX(has ? FOCUS_SCALE : 1f).scaleY(has ? FOCUS_SCALE : 1f)
+                    .setDuration(FOCUS_DURATION).start();
         });
         return row;
     }
 
-    private void addRecent(List<Jellyfin.Movie> movies) {
-        addRowHead("Recently added", "Jellyfin / Kais");
-        if (movies.isEmpty()) return;
-        int count = Math.min(4, movies.size());
+    private void addRecent(List<Jellyfin.Movie> movies, int start) {
+        int available = Math.max(0, movies.size() - start);
+        addRowHead("Recently added", available > 0 ? "New on Jellyfin" : "");
+        if (available == 0) {
+            TextView empty = text("You're all caught up.", 12f, MUTED, 400);
+            empty.setPadding(0, dp(4), 0, dp(24));
+            content.addView(empty);
+            return;
+        }
+        int count = Math.min(4, available);
 
         LinearLayout row = new LinearLayout(getContext());
         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -368,7 +449,7 @@ public class MovieSection extends FrameLayout {
                     0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
             if (i < 3) lp.rightMargin = dp(17);
             if (i < count) {
-                row.addView(buildRecentCard(movies.get(i)), lp);
+                row.addView(buildRecentCard(movies.get(start + i)), lp);
             } else {
                 row.addView(new View(getContext()), lp);
             }
@@ -402,13 +483,14 @@ public class MovieSection extends FrameLayout {
         col.addView(poster, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(310)));
 
-        TextView title = text(movie.title, 14f, BONE, 600);
+        TextView title = text(movie.title, 15f, BONE, 600);
         title.setMaxLines(2);
+        title.setEllipsize(TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         tlp.topMargin = dp(10);
         col.addView(title, tlp);
-        TextView year = text(String.valueOf(movie.year), 9f, MUTED, 500);
+        TextView year = text(movie.year > 0 ? String.valueOf(movie.year) : "", 10f, MUTED, 500);
         year.setMaxLines(1);
         LinearLayout.LayoutParams ylp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -419,8 +501,8 @@ public class MovieSection extends FrameLayout {
         col.setOnFocusChangeListener((v, has) -> {
             ring.setFocused(has);
             if (has) setBackdrop(movie.backdropUrl());
-            poster.animate().scaleX(has ? 1.03f : 1f).scaleY(has ? 1.03f : 1f)
-                    .setDuration(120).start();
+            poster.animate().scaleX(has ? FOCUS_SCALE : 1f).scaleY(has ? FOCUS_SCALE : 1f)
+                    .setDuration(FOCUS_DURATION).start();
         });
         return col;
     }
@@ -518,6 +600,7 @@ public class MovieSection extends FrameLayout {
         t.setTextColor(color);
         t.setTypeface(Ui.font(getContext(), weight));
         t.setMaxLines(2);
+        t.setEllipsize(TextUtils.TruncateAt.END);
         return t;
     }
 
@@ -527,6 +610,7 @@ public class MovieSection extends FrameLayout {
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, size);
         t.setTextColor(color);
         t.setTypeface(Ui.serif(getContext()));
+        t.setEllipsize(TextUtils.TruncateAt.END);
         return t;
     }
 

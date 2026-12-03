@@ -5,12 +5,14 @@ import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.content.ComponentName;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
@@ -69,6 +71,7 @@ public class HomeActivity extends Activity {
     private TextView clock, date;
     private ScrollView scrollView;
     private LinearLayout scrollContent;
+    private MovieSection movieSection;
     private LinearLayout rail;
     private AmbientView ambient;
     private final List<View> railRows = new ArrayList<>();
@@ -119,7 +122,7 @@ public class HomeActivity extends Activity {
         ambient = new AmbientView(this);
         root.addView(ambient, match());
 
-        scrollView = new ScrollView(this);
+        scrollView = new HomeScrollView(this);
         scrollView.setFillViewport(false);
         scrollView.setClipToPadding(false);
         scrollView.setVerticalScrollBarEnabled(false);
@@ -136,7 +139,7 @@ public class HomeActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         sections.add(appWallContainer);
 
-        MovieSection movieSection = new MovieSection(this);
+        movieSection = new MovieSection(this);
         scrollContent.addView(movieSection, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         sections.add(movieSection);
@@ -797,6 +800,22 @@ public class HomeActivity extends Activity {
     private FrameLayout.LayoutParams match() {
         return new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+    }
+
+    private class HomeScrollView extends ScrollView {
+        HomeScrollView(Context context) { super(context); }
+
+        @Override
+        protected int computeScrollDeltaToGetChildRectOnScreen(Rect rect) {
+            MovieSection movie = movieSection;
+            if (movie != null) {
+                int localTop = rect.top - movie.getTop();
+                if (localTop >= 0 && localTop < movie.getHeight()) {
+                    return movie.focusScrollTarget(rect) - getScrollY();
+                }
+            }
+            return super.computeScrollDeltaToGetChildRectOnScreen(rect);
+        }
     }
 
     private static class AppEntry {
