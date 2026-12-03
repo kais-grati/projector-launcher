@@ -21,6 +21,7 @@ import android.os.SystemClock;
 import android.provider.Settings;
 import android.text.TextUtils;
 import android.util.TypedValue;
+import android.view.FocusFinder;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
@@ -290,6 +291,33 @@ public class HomeActivity extends Activity {
             v = parent instanceof View ? (View) parent : null;
         }
         return -1;
+    }
+
+    /** LEFT/RIGHT must not leave the current app/movie row; only DOWN/UP or the rail
+     *  changes sections. The sports carousel handles its own horizontal navigation. */
+    private boolean containHorizontalFocus(int keyCode) {
+        View focused = getCurrentFocus();
+        if (focused == null) return false;
+        if (isInRail(focused)) return true;
+        int section = sectionOf(focused);
+        if (section < 0 || section >= sections.size() - 1) return false;
+        ViewGroup root = focused.getParent() instanceof ViewGroup
+                ? (ViewGroup) focused.getParent()
+                : (ViewGroup) sections.get(section);
+        int direction = keyCode == KeyEvent.KEYCODE_DPAD_LEFT
+                ? View.FOCUS_LEFT : View.FOCUS_RIGHT;
+        View next = FocusFinder.getInstance().findNextFocus(root, focused, direction);
+        if (next != null) next.requestFocus();
+        return true;
+    }
+
+    private boolean isInRail(View v) {
+        while (v != null) {
+            if (v == rail) return true;
+            android.view.ViewParent parent = v.getParent();
+            v = parent instanceof View ? (View) parent : null;
+        }
+        return false;
     }
 
     private void setActiveRail(int index) {
@@ -696,6 +724,10 @@ public class HomeActivity extends Activity {
     public boolean dispatchKeyEvent(KeyEvent event) {
         if (event.getAction() == KeyEvent.ACTION_DOWN) {
             int code = event.getKeyCode();
+            if ((code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT)
+                    && containHorizontalFocus(code)) {
+                return true;
+            }
             // RemoteB078 settings button emits Linux KEY_F19; no keylayout maps it,
             // so it arrives as an unmapped key with scan code 189.
             if (code == KeyEvent.KEYCODE_SETTINGS || code == KeyEvent.KEYCODE_MENU
