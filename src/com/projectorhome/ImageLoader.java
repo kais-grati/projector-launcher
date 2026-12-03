@@ -44,18 +44,19 @@ public final class ImageLoader {
     public void load(String url, ImageView view, int maxDim) {
         if (url == null || url.isEmpty()) return;
         view.setTag(url);
-        Bitmap cached = cache.get(url);
+        String key = url + "@" + maxDim;
+        Bitmap cached = cache.get(key);
         if (cached != null) {
             view.setImageBitmap(cached);
             return;
         }
-        if (!loading.add(url)) return;
+        if (!loading.add(key)) return;
         pool.execute(() -> {
             Bitmap bmp = fetch(url, maxDim);
-            loading.remove(url);
+            loading.remove(key);
             main.post(() -> {
                 if (bmp == null) return;
-                cache.put(url, bmp);
+                cache.put(key, bmp);
                 if (url.equals(view.getTag())) view.setImageBitmap(bmp);
             });
         });
@@ -66,14 +67,15 @@ public final class ImageLoader {
             callback.onBitmap(null);
             return;
         }
-        Bitmap cached = cache.get(url);
+        String key = url + "@" + maxDim;
+        Bitmap cached = cache.get(key);
         if (cached != null) {
             callback.onBitmap(cached);
             return;
         }
         pool.execute(() -> {
             Bitmap bmp = fetch(url, maxDim);
-            if (bmp != null) cache.put(url, bmp);
+            if (bmp != null) cache.put(key, bmp);
             main.post(() -> callback.onBitmap(bmp));
         });
     }

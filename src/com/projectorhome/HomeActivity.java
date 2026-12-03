@@ -307,6 +307,12 @@ public class HomeActivity extends Activity {
         int direction = keyCode == KeyEvent.KEYCODE_DPAD_LEFT
                 ? View.FOCUS_LEFT : View.FOCUS_RIGHT;
         View next = FocusFinder.getInstance().findNextFocus(root, focused, direction);
+        if (next == null) {
+            ViewGroup sectionRoot = (ViewGroup) sections.get(section);
+            if (sectionRoot != root) {
+                next = FocusFinder.getInstance().findNextFocus(sectionRoot, focused, direction);
+            }
+        }
         if (next != null) next.requestFocus();
         return true;
     }

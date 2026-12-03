@@ -21,6 +21,7 @@ public class MovieSection extends FrameLayout {
     private static final int BONE = Ui.BONE;
     private static final int MUTED = Ui.MUTED;
     private static final int ACCENT = Ui.ACCENT;
+    private static final int STAGE = 0xFF0A0E13;
 
     private final ImageView backdropA, backdropB;
     private boolean topLayer;
@@ -66,8 +67,7 @@ public class MovieSection extends FrameLayout {
 
     private void buildAll(Jellyfin.Feed feed) {
         addSectionHead("Movies", "Jellyfin / Kais / " + feed.total + " movies");
-        addHero(feed.hero);
-        if (feed.resume != null) addContinue(feed.resume);
+        addTop(feed);
         addRecent(feed.recent);
         setBackdrop(feed.hero.backdropUrl());
     }
@@ -85,13 +85,13 @@ public class MovieSection extends FrameLayout {
         head.setOrientation(LinearLayout.HORIZONTAL);
         TextView t = text(title, 20.2f, BONE, 600);
         t.setLetterSpacing(-.03f);
-        TextView s = text(sub, 7.7f, MUTED, 400);
+        TextView s = text(sub, 9.5f, MUTED, 400);
         head.addView(t, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         head.addView(s);
         LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        hlp.bottomMargin = dp(9);
+        hlp.bottomMargin = dp(12);
         content.addView(head, hlp);
     }
 
@@ -99,17 +99,52 @@ public class MovieSection extends FrameLayout {
         LinearLayout head = new LinearLayout(getContext());
         head.setGravity(Gravity.BOTTOM);
         head.setOrientation(LinearLayout.HORIZONTAL);
-        head.addView(text(label, 8.8f, 0xCCEEF4F8, 600),
+        head.addView(text(label, 14f, 0xDBEEF4F8, 600),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        head.addView(text(note, 5.8f, MUTED, 500));
+        head.addView(text(note, 9f, MUTED, 500));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.topMargin = dp(12);
-        lp.bottomMargin = dp(7);
+        lp.topMargin = dp(22);
+        lp.bottomMargin = dp(11);
         content.addView(head, lp);
     }
 
-    private void addHero(Jellyfin.Movie movie) {
+    /** Feature on the left, a live "Up next" column on the right: same height, shared baseline. */
+    private void addTop(Jellyfin.Feed feed) {
+        LinearLayout row = new LinearLayout(getContext());
+        row.setOrientation(LinearLayout.HORIZONTAL);
+
+        View feature = buildFeature(feed.hero);
+        LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(dp(498), dp(347));
+        flp.rightMargin = dp(23);
+        row.addView(feature, flp);
+
+        LinearLayout side = new LinearLayout(getContext());
+        side.setOrientation(LinearLayout.VERTICAL);
+
+        TextView upNext = text("Up next", 13.5f, 0xDBEEF4F8, 600);
+        upNext.setGravity(Gravity.CENTER_VERTICAL);
+        side.addView(upNext, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(18)));
+
+        if (feed.resume != null) {
+            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(205));
+            clp.topMargin = dp(13);
+            side.addView(buildContinue(feed.resume), clp);
+        }
+        if (!feed.recent.isEmpty()) {
+            LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, dp(98));
+            mlp.topMargin = dp(13);
+            side.addView(buildMini(feed.recent.get(0)), mlp);
+        }
+
+        row.addView(side, new LinearLayout.LayoutParams(dp(359), dp(347)));
+        content.addView(row);
+    }
+
+    private View buildFeature(Jellyfin.Movie movie) {
         FrameLayout hero = new FrameLayout(getContext());
         hero.setFocusable(true);
         hero.setClipChildren(true);
@@ -117,7 +152,7 @@ public class MovieSection extends FrameLayout {
                 11.5f, false);
         hero.setForeground(ring);
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xFF0A0E13);
+        bg.setColor(STAGE);
         bg.setCornerRadius(dp(12));
         hero.setBackground(bg);
 
@@ -126,25 +161,34 @@ public class MovieSection extends FrameLayout {
         hero.addView(art, match());
         ImageLoader.get().load(movie.backdropUrl(), art, 1280);
 
-        View shade = new View(getContext());
-        shade.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[]{0xF207090D, 0xCC07090D, 0x5507090D, 0x2207090D}));
-        hero.addView(shade, match());
+        View leftShade = new View(getContext());
+        leftShade.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[]{0xD907090D, 0x8C07090D, 0x2607090D, 0x0007090D}));
+        hero.addView(leftShade, match());
+
+        View bottomShade = new View(getContext());
+        bottomShade.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,
+                new int[]{0xD907090D, 0x2607090D, 0x0007090D}));
+        hero.addView(bottomShade, match());
 
         LinearLayout copy = new LinearLayout(getContext());
         copy.setOrientation(LinearLayout.VERTICAL);
-        copy.setPadding(dp(22), dp(18), dp(22), dp(18));
-        copy.setGravity(Gravity.CENTER_VERTICAL);
+        copy.setPadding(dp(27), 0, dp(27), dp(27));
         TextView kicker = text("Recently added / " + (movie.isEpisode ? "Series" : "Film"),
-                7.2f, 0xB8EEF4F8, 600);
-        TextView title = text(movie.heading(), 29.5f, BONE, 600);
-        title.setLetterSpacing(-.035f);
-        TextView meta = text(movie.meta(), 8.2f, MUTED, 400);
+                9.5f, 0xC7EEF4F8, 600);
+        TextView title = serifText(movie.heading(), 44f, BONE);
+        title.setMaxLines(2);
+        title.setIncludeFontPadding(false);
+        title.setLineSpacing(0f, .95f);
+        TextView meta = text(movie.meta(), 10f, MUTED, 400);
         copy.addView(kicker);
-        copy.addView(title);
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tlp.topMargin = dp(5);
+        copy.addView(title, tlp);
         LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        mlp.topMargin = dp(3);
+        mlp.topMargin = dp(6);
         copy.addView(meta, mlp);
 
         LinearLayout pill = new LinearLayout(getContext());
@@ -154,61 +198,59 @@ public class MovieSection extends FrameLayout {
         pillBg.setColor(ACCENT);
         pillBg.setCornerRadius(dp(99));
         pill.setBackground(pillBg);
-        pill.setPadding(dp(9), dp(5), dp(9), dp(5));
+        pill.setPadding(dp(13), dp(8), dp(13), dp(8));
         PlayTri tri = new PlayTri(getContext());
-        pill.addView(tri, new LinearLayout.LayoutParams(dp(6.5f), dp(6.5f)));
-        TextView play = text("Play in Wholphin", 7.2f, 0xFF07130B, 600);
-        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
+        pill.addView(tri, new LinearLayout.LayoutParams(dp(7), dp(7)));
+        TextView play = text("Play in Wholphin", 10f, 0xFF07130B, 600);
+        LinearLayout.LayoutParams ptlp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        tlp.leftMargin = dp(4);
-        pill.addView(play, tlp);
+        ptlp.leftMargin = dp(5);
+        pill.addView(play, ptlp);
         LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        plp.topMargin = dp(9);
+        plp.topMargin = dp(13);
         copy.addView(pill, plp);
-        FrameLayout.LayoutParams clp = new FrameLayout.LayoutParams(dp(430),
-                ViewGroup.LayoutParams.MATCH_PARENT, Gravity.START);
-        hero.addView(copy, clp);
 
-        FrameLayout frame = new FrameLayout(getContext());
+        hero.addView(copy, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.BOTTOM));
+
+        FrameLayout posterFrame = new FrameLayout(getContext());
         GradientDrawable pbg = new GradientDrawable();
-        pbg.setColor(0xFF0A0E13);
-        pbg.setCornerRadius(dp(6));
-        frame.setBackground(pbg);
-        frame.setPadding(dp(9.5f), dp(9.5f), dp(9.5f), dp(9.5f));
+        pbg.setColor(STAGE);
+        pbg.setCornerRadius(dp(5));
+        posterFrame.setBackground(pbg);
+        posterFrame.setPadding(dp(5), dp(5), dp(5), dp(5));
         ImageView poster = new ImageView(getContext());
         poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        frame.addView(poster, match());
-        ImageLoader.get().load(movie.primaryUrl(500), poster, 500);
-        FrameLayout.LayoutParams plp2 = new FrameLayout.LayoutParams(dp(121), dp(146),
-                Gravity.END | Gravity.CENTER_VERTICAL);
-        plp2.rightMargin = dp(19);
-        hero.addView(frame, plp2);
+        posterFrame.addView(poster, match());
+        ImageLoader.get().load(movie.primaryUrl(250), poster, 250);
+        FrameLayout.LayoutParams pflp = new FrameLayout.LayoutParams(dp(72), dp(108),
+                Gravity.END | Gravity.TOP);
+        pflp.topMargin = dp(23);
+        pflp.rightMargin = dp(23);
+        hero.addView(posterFrame, pflp);
 
         hero.setOnClickListener(v -> play(movie));
         hero.setOnFocusChangeListener((v, has) -> {
             ring.setFocused(has);
+            if (has) setBackdrop(movie.backdropUrl());
             v.animate().scaleX(has ? 1.005f : 1f).scaleY(has ? 1.005f : 1f)
                     .setDuration(130).start();
         });
-        addViewWithMargin(hero, dp(163));
+        return hero;
     }
 
-    private void addContinue(Jellyfin.Movie movie) {
-        String note = movie.isEpisode
-                ? movie.series + " / S" + movie.season + "E" + movie.episode
-                : (movie.year > 0 ? String.valueOf(movie.year) : "Film");
-        addRowHead("Continue watching", note);
-
+    private View buildContinue(Jellyfin.Movie movie) {
         FrameLayout card = new FrameLayout(getContext());
         card.setFocusable(true);
         card.setClipChildren(true);
         FocusBg ring = new FocusBg(0, getResources().getDisplayMetrics().density,
-                8f, false);
+                10f, false);
         card.setForeground(ring);
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xFF0A0E13);
-        bg.setCornerRadius(dp(8));
+        bg.setColor(STAGE);
+        bg.setCornerRadius(dp(10));
         card.setBackground(bg);
 
         ImageView art = new ImageView(getContext());
@@ -224,55 +266,129 @@ public class MovieSection extends FrameLayout {
 
         LinearLayout copy = new LinearLayout(getContext());
         copy.setOrientation(LinearLayout.VERTICAL);
-        copy.setPadding(dp(12), dp(10), dp(10), dp(12));
-        copy.setGravity(Gravity.BOTTOM);
-        TextView title = text(movie.title, 9.6f, BONE, 600);
-        TextView meta = text(note + " / " + Math.round(movie.progress() * 100) + "% watched",
-                5.8f, 0xA6EEF4F8, 400);
+        copy.setPadding(dp(13), 0, dp(13), dp(14));
+        TextView title = text(movie.title, 15f, BONE, 600);
+        title.setMaxLines(2);
+        TextView meta = text(continueMeta(movie), 9f, 0xB3EEF4F8, 400);
         copy.addView(title);
         copy.addView(meta);
-        FrameLayout.LayoutParams clp = new FrameLayout.LayoutParams(
+        card.addView(copy, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-                Gravity.BOTTOM);
-        card.addView(copy, clp);
+                Gravity.BOTTOM));
 
-        View track = new View(getContext());
-        track.setBackgroundColor(0x33EEF4F8);
-        FrameLayout.LayoutParams trlp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(1.5f), Gravity.BOTTOM);
-        card.addView(track, trlp);
-        View fill = new View(getContext());
-        fill.setBackgroundColor(ACCENT);
-        int pw = (int) (dp(250) * movie.progress());
-        FrameLayout.LayoutParams flp = new FrameLayout.LayoutParams(pw, dp(1.5f), Gravity.BOTTOM);
-        card.addView(fill, flp);
+        ProgressLine bar = new ProgressLine(getContext(), movie.progress());
+        card.addView(bar, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(2.5f), Gravity.BOTTOM));
 
         card.setOnClickListener(v -> play(movie));
         card.setOnFocusChangeListener((v, has) -> {
             ring.setFocused(has);
-            setBackdrop(movie.backdropUrl());
-            v.animate().scaleX(has ? 1.02f : 1f).scaleY(has ? 1.02f : 1f).setDuration(120).start();
+            if (has) setBackdrop(movie.backdropUrl());
+            v.animate().scaleX(has ? 1.015f : 1f).scaleY(has ? 1.015f : 1f)
+                    .setDuration(120).start();
         });
-        LinearLayout.LayoutParams clp2 = new LinearLayout.LayoutParams(dp(250), dp(141));
-        content.addView(card, clp2);
+        return card;
+    }
+
+    private String continueMeta(Jellyfin.Movie movie) {
+        String pct = Math.round(movie.progress() * 100) + "% watched";
+        if (movie.isEpisode) {
+            return movie.series + " / S" + movie.season + "E" + movie.episode + " / " + pct;
+        }
+        return (movie.year > 0 ? movie.year + " / " : "") + pct;
+    }
+
+    private View buildMini(Jellyfin.Movie movie) {
+        LinearLayout row = new LinearLayout(getContext());
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setFocusable(true);
+        FocusBg ring = new FocusBg(0, getResources().getDisplayMetrics().density,
+                8f, false);
+        row.setForeground(ring);
+
+        FrameLayout thumb = new FrameLayout(getContext());
+        GradientDrawable tbg = new GradientDrawable();
+        tbg.setColor(STAGE);
+        tbg.setCornerRadius(dp(4));
+        thumb.setBackground(tbg);
+        ImageView art = new ImageView(getContext());
+        art.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        thumb.addView(art, match());
+        ImageLoader.get().load(movie.primaryUrl(250), art, 250);
+        row.addView(thumb, new LinearLayout.LayoutParams(dp(65), dp(98)));
+
+        LinearLayout copy = new LinearLayout(getContext());
+        copy.setOrientation(LinearLayout.VERTICAL);
+        copy.setPadding(dp(12), 0, 0, 0);
+        TextView title = text(movie.title, 12.5f, BONE, 600);
+        title.setMaxLines(2);
+        TextView year = text(String.valueOf(movie.year), 8.5f, MUTED, 500);
+        year.setMaxLines(1);
+        copy.addView(title, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams ylp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        ylp.topMargin = dp(3);
+        copy.addView(year, ylp);
+        row.addView(copy, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        row.setOnClickListener(v -> play(movie));
+        row.setOnFocusChangeListener((v, has) -> {
+            ring.setFocused(has);
+            if (has) setBackdrop(movie.backdropUrl());
+            v.animate().scaleX(has ? 1.02f : 1f).scaleY(has ? 1.02f : 1f)
+                    .setDuration(120).start();
+        });
+        return row;
     }
 
     private void addRecent(List<Jellyfin.Movie> movies) {
         addRowHead("Recently added", "Jellyfin / Kais");
+        if (movies.isEmpty()) return;
+        int count = Math.min(4, movies.size());
 
-        LinearLayout row = new LinearLayout(getContext());
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        int count = movies.size();
-        for (int i = 0; i < count; i++) {
-            View card = buildPoster(movies.get(i));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
-            if (i < count - 1) lp.rightMargin = dp(10.5f);
-            row.addView(card, lp);
+        LinearLayout posters = new LinearLayout(getContext());
+        posters.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout captions = new LinearLayout(getContext());
+        captions.setOrientation(LinearLayout.HORIZONTAL);
+
+        for (int i = 0; i < 4; i++) {
+            LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(0, dp(310), 1f);
+            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            if (i < 3) {
+                plp.rightMargin = dp(17);
+                clp.rightMargin = dp(17);
+            }
+            if (i < count) {
+                Jellyfin.Movie movie = movies.get(i);
+                posters.addView(buildPoster(movie), plp);
+
+                LinearLayout col = new LinearLayout(getContext());
+                col.setOrientation(LinearLayout.VERTICAL);
+                TextView title = text(movie.title, 14f, BONE, 600);
+                title.setMaxLines(2);
+                TextView year = text(String.valueOf(movie.year), 9f, MUTED, 500);
+                year.setMaxLines(1);
+                col.addView(title);
+                LinearLayout.LayoutParams ylp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                ylp.topMargin = dp(3);
+                col.addView(year, ylp);
+                captions.addView(col, clp);
+            } else {
+                posters.addView(new View(getContext()), plp);
+                captions.addView(new View(getContext()), clp);
+            }
         }
-        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(207));
-        content.addView(row, rlp);
+
+        content.addView(posters);
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        clp.topMargin = dp(10);
+        content.addView(captions, clp);
     }
 
     private View buildPoster(Jellyfin.Movie movie) {
@@ -280,11 +396,11 @@ public class MovieSection extends FrameLayout {
         card.setFocusable(true);
         card.setClipChildren(true);
         FocusBg ring = new FocusBg(0, getResources().getDisplayMetrics().density,
-                6f, false);
+                7f, false);
         card.setForeground(ring);
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xFF0A0E13);
-        bg.setCornerRadius(dp(6));
+        bg.setColor(STAGE);
+        bg.setCornerRadius(dp(7));
         card.setBackground(bg);
 
         ImageView art = new ImageView(getContext());
@@ -292,30 +408,11 @@ public class MovieSection extends FrameLayout {
         card.addView(art, match());
         ImageLoader.get().load(movie.primaryUrl(450), art, 450);
 
-        View shade = new View(getContext());
-        shade.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,
-                new int[]{0xD907090D, 0x2207090D, 0x0007090D}));
-        card.addView(shade, match());
-
-        LinearLayout copy = new LinearLayout(getContext());
-        copy.setOrientation(LinearLayout.VERTICAL);
-        copy.setPadding(dp(8), dp(6), dp(8), dp(8));
-        copy.setGravity(Gravity.BOTTOM);
-        TextView title = serifText(movie.title, 9.4f, BONE);
-        title.setMaxLines(2);
-        TextView year = text(String.valueOf(movie.year), 5.4f, 0x8CEEF4F8, 500);
-        copy.addView(title);
-        copy.addView(year);
-        FrameLayout.LayoutParams clp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-                Gravity.BOTTOM);
-        card.addView(copy, clp);
-
         card.setOnClickListener(v -> play(movie));
         card.setOnFocusChangeListener((v, has) -> {
             ring.setFocused(has);
-            setBackdrop(movie.backdropUrl());
-            v.animate().scaleX(has ? 1.035f : 1f).scaleY(has ? 1.035f : 1f)
+            if (has) setBackdrop(movie.backdropUrl());
+            v.animate().scaleX(has ? 1.03f : 1f).scaleY(has ? 1.03f : 1f)
                     .setDuration(120).start();
         });
         return card;
@@ -407,12 +504,6 @@ public class MovieSection extends FrameLayout {
         } catch (Exception ignored) { }
     }
 
-    private void addViewWithMargin(View v, int heightPx) {
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, heightPx);
-        content.addView(v, lp);
-    }
-
     private TextView text(String s, float size, int color, int weight) {
         TextView t = new TextView(getContext());
         t.setText(s);
@@ -455,6 +546,24 @@ public class MovieSection extends FrameLayout {
             p.lineTo(getWidth() * .15f, getHeight() * .9f);
             p.close();
             canvas.drawPath(p, paint);
+        }
+    }
+
+    private static class ProgressLine extends View {
+        private final float progress;
+        private final Paint track = new Paint();
+        private final Paint fill = new Paint();
+
+        ProgressLine(Context c, float progress) {
+            super(c);
+            this.progress = progress;
+            track.setColor(0x33EEF4F8);
+            fill.setColor(ACCENT);
+        }
+
+        @Override protected void onDraw(Canvas canvas) {
+            canvas.drawRect(0, 0, getWidth(), getHeight(), track);
+            canvas.drawRect(0, 0, getWidth() * progress, getHeight(), fill);
         }
     }
 }

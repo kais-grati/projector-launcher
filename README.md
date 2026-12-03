@@ -62,4 +62,6 @@ binding.
 ## Design
 
 `design/projector-home-scroll.html` is the visual reference, with layout previews and
-device screenshots alongside it.
+device screenshots alongside it. `design/movies-studies.html` compares three
+Movies-section directions; the Marquee layout (feature plus a live Up next column) is
+the one implemented.

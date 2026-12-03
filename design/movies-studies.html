@@ -1,0 +1,699 @@
+<title>Movies, three ways</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700&display=swap">
+<style>
+  :root {
+    --bg: #F2EDE4;
+    --fg: #1A1712;
+    --muted: #6D6355;
+    --line: rgba(26, 23, 18, .15);
+    --accent: #8A6630;
+    --stage: #070A0E;
+    --bone: #EEF4F8;
+    --muted-stage: #93A6B2;
+    --ice: #BFD8E6;
+    --ui: "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --display: "Instrument Serif", "Iowan Old Style", Georgia, serif;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #12100E;
+      --fg: #F1EADF;
+      --muted: #A79C8B;
+      --line: rgba(241, 234, 223, .16);
+      --accent: #D6AE6A;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #12100E;
+    --fg: #F1EADF;
+    --muted: #A79C8B;
+    --line: rgba(241, 234, 223, .16);
+    --accent: #D6AE6A;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--ui);
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection { background: var(--accent); color: var(--bg); }
+  .shell {
+    max-width: 1220px;
+    margin: 0 auto;
+    padding: 46px max(20px, env(safe-area-inset-left, 0px)) 68px max(20px, env(safe-area-inset-right, 0px));
+  }
+  .masthead {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+    align-items: end;
+    gap: 32px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--line);
+  }
+  .masthead h1 {
+    margin: 0;
+    font-family: var(--display);
+    font-weight: 400;
+    font-size: clamp(46px, 7.2vw, 82px);
+    line-height: .92;
+    letter-spacing: -.025em;
+  }
+  .masthead .lede {
+    margin: 0 0 .35em;
+    max-width: 44ch;
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 1.65;
+    text-wrap: pretty;
+  }
+  .masthead .lede strong { color: var(--fg); font-weight: 600; }
+
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 26px 0 12px;
+  }
+  .tab {
+    appearance: none;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--muted);
+    font-family: var(--ui);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: .01em;
+    padding: 9px 15px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background .2s ease, color .2s ease, border-color .2s ease;
+  }
+  .tab:hover { color: var(--fg); border-color: var(--fg); }
+  .tab[aria-selected="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+  .tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+  .screen-meta {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 6px 0 10px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .variant-name { color: var(--fg); font-weight: 600; }
+  .scroll-hint { font-size: 11px; letter-spacing: .02em; }
+
+  .screen {
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    background: var(--stage);
+    box-shadow: 0 34px 64px -34px rgba(0, 0, 0, .55);
+  }
+  .stage {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    container-type: inline-size;
+    background: var(--stage);
+    color: var(--bone);
+    font-family: var(--ui);
+  }
+  .stage-scroll {
+    position: absolute;
+    inset: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .stage-scroll::-webkit-scrollbar { display: none; }
+  .stage-scroll:focus-visible { outline: 2px solid var(--ice); outline-offset: -3px; }
+  .stage-fade {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 11cqw;
+    z-index: 3;
+    pointer-events: none;
+    background: linear-gradient(180deg, rgba(7, 10, 14, .92), rgba(7, 10, 14, .35) 65%, transparent);
+  }
+  .chrome {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 11cqw;
+    z-index: 4;
+    pointer-events: none;
+    color: var(--bone);
+  }
+  .lens { position: absolute; left: 2.6cqw; top: 2.65cqw; width: 2.6cqw; height: 2.6cqw; }
+  .time { position: absolute; right: 7.6cqw; top: 2.5cqw; text-align: right; line-height: 1; }
+  .clock { display: block; font-size: 2.6cqw; font-weight: 500; letter-spacing: .01em; }
+  .date { display: block; margin-top: .55cqw; font-size: .82cqw; font-weight: 500; color: var(--muted-stage); }
+  .gear { position: absolute; right: 2.6cqw; top: 2.5cqw; width: 2.9cqw; height: 2.9cqw; }
+  .rail {
+    position: absolute;
+    right: 2cqw;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 4;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 1.1cqw;
+    pointer-events: none;
+  }
+  .rail-row {
+    display: flex;
+    align-items: center;
+    gap: .55cqw;
+    font-size: .62cqw;
+    font-weight: 500;
+    color: var(--muted-stage);
+  }
+  .rail-row .rail-label { opacity: 0; }
+  .rail-row.on { color: var(--bone); }
+  .rail-row.on .rail-label { opacity: 1; }
+  .rail-row i { display: block; width: .34cqw; height: .34cqw; border-radius: 50%; background: currentColor; }
+  .rail-row.on i { background: var(--ice); box-shadow: 0 0 0 .18cqw rgba(191, 216, 230, .18); }
+
+  .section { padding: 0 5cqw 6cqw; }
+  .sec-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 2cqw;
+    padding: 13cqw 0 1.3cqw;
+  }
+  .sec-head h2 {
+    margin: 0;
+    font-size: 2.1cqw;
+    font-weight: 600;
+    letter-spacing: -.03em;
+    line-height: 1;
+    color: var(--bone);
+  }
+  .sec-head p { margin: 0 0 .15cqw; font-size: 1cqw; color: var(--muted-stage); }
+  .kicker { font-size: 1cqw; font-weight: 600; letter-spacing: .02em; color: rgba(238, 244, 248, .78); }
+  .meta { font-size: 1.05cqw; color: var(--muted-stage); }
+  .row-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 2cqw;
+    margin: 2.4cqw 0 1.2cqw;
+  }
+  .row-head .label { font-size: 1.45cqw; font-weight: 600; letter-spacing: -.01em; color: rgba(238, 244, 248, .86); }
+  .row-head .note { font-size: .9cqw; font-weight: 500; color: var(--muted-stage); }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: .55cqw;
+    width: max-content;
+    margin-top: 1.4cqw;
+    padding: .78cqw 1.35cqw;
+    border-radius: 99cqw;
+    background: var(--ice);
+    color: #07130B;
+    font-size: 1.02cqw;
+    font-weight: 600;
+    line-height: 1;
+  }
+  .pill svg { width: .75cqw; height: .75cqw; display: block; }
+  .bar {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: .28cqw;
+    background: rgba(238, 244, 248, .24);
+  }
+  .bar i { display: block; height: 100%; background: var(--ice); }
+
+  /* A — Cinema */
+  .a-hero {
+    position: relative;
+    height: 27cqw;
+    margin: 0 -5cqw;
+    overflow: hidden;
+    background: #0A0E13;
+  }
+  .a-hero .bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .a-shade {
+    position: absolute; inset: 0;
+    background:
+      linear-gradient(90deg, rgba(4, 6, 8, .94), rgba(4, 6, 8, .56) 50%, rgba(4, 6, 8, .08)),
+      linear-gradient(0deg, rgba(4, 6, 8, .72), transparent 48%);
+  }
+  .a-copy { position: absolute; left: 7cqw; bottom: 4.2cqw; width: 55cqw; }
+  .a-copy h3 {
+    margin: .55cqw 0 .75cqw;
+    font-size: 4.2cqw;
+    font-weight: 600;
+    line-height: 1.02;
+    letter-spacing: -.035em;
+    color: var(--bone);
+  }
+  .a-copy .meta { font-size: 1.05cqw; }
+  .a-poster {
+    position: absolute;
+    right: 6.5cqw;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 10.5cqw;
+    aspect-ratio: 2 / 3;
+    padding: .8cqw;
+    background: #0A0E13;
+    border-radius: .7cqw;
+    box-shadow: 0 1.4cqw 3cqw -1.2cqw rgba(0, 0, 0, .8);
+  }
+  .a-poster img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: .35cqw; }
+  .a-continue {
+    position: relative;
+    width: 34cqw;
+    height: 19.1cqw;
+    border-radius: 1cqw;
+    overflow: hidden;
+    background: #0A0E13;
+  }
+  .a-continue img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .a-continue-shade {
+    position: absolute; inset: 0;
+    background: linear-gradient(0deg, rgba(4, 6, 8, .9), rgba(4, 6, 8, .18) 55%, rgba(4, 6, 8, .05));
+  }
+  .a-continue .copy { position: absolute; left: 1.4cqw; right: 1.4cqw; bottom: 1.3cqw; }
+  .a-continue .t { font-size: 1.7cqw; font-weight: 600; letter-spacing: -.02em; line-height: 1.05; color: var(--bone); }
+  .a-continue .m { margin-top: .4cqw; font-size: 1cqw; color: rgba(238, 244, 248, .7); }
+  .a-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1.4cqw; }
+  .a-grid figure { margin: 0; min-width: 0; }
+  .a-grid img {
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    object-fit: cover;
+    display: block;
+    border-radius: .6cqw;
+    border: 1px solid rgba(238, 244, 248, .1);
+  }
+  .a-grid figcaption { padding-top: .85cqw; }
+  .a-grid b { display: block; font-size: 1.35cqw; font-weight: 600; line-height: 1.12; letter-spacing: -.01em; color: var(--bone); }
+  .a-grid span { display: block; margin-top: .35cqw; font-size: .9cqw; font-weight: 500; color: var(--muted-stage); }
+
+  /* B — Shelf */
+  .b-feature {
+    display: grid;
+    grid-template-columns: 1.06fr .94fr;
+    height: 24cqw;
+    border-radius: 1.2cqw;
+    overflow: hidden;
+    border: 1px solid rgba(238, 244, 248, .08);
+    background: #0B1117;
+  }
+  .b-art { position: relative; overflow: hidden; }
+  .b-art > img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .b-tag {
+    position: absolute;
+    top: 1.5cqw; left: 1.6cqw;
+    padding: .45cqw .85cqw;
+    border-radius: 99cqw;
+    background: rgba(7, 10, 14, .62);
+    color: rgba(238, 244, 248, .82);
+    font-size: .85cqw;
+    font-weight: 600;
+    letter-spacing: .02em;
+  }
+  .b-poster {
+    position: absolute;
+    right: 1.6cqw; bottom: 1.6cqw;
+    width: 7.5cqw;
+    aspect-ratio: 2 / 3;
+    padding: .55cqw;
+    background: #0A0E13;
+    border-radius: .5cqw;
+  }
+  .b-poster img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: .25cqw; }
+  .b-copy { padding: 3.2cqw; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; }
+  .b-copy h3 {
+    margin: .55cqw 0 .75cqw;
+    font-size: 3.6cqw;
+    font-weight: 600;
+    line-height: 1.02;
+    letter-spacing: -.03em;
+    color: var(--bone);
+  }
+  .b-copy .meta { font-size: 1.05cqw; }
+  .b-wide {
+    position: relative;
+    height: 20cqw;
+    border-radius: 1.2cqw;
+    overflow: hidden;
+    background: #0A0E13;
+  }
+  .b-wide > img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .b-shade {
+    position: absolute; inset: 0;
+    background: linear-gradient(90deg, rgba(4, 6, 8, .9), rgba(4, 6, 8, .42) 55%, rgba(4, 6, 8, .12));
+  }
+  .b-wide-copy { position: absolute; left: 2.6cqw; bottom: 2.8cqw; }
+  .b-wide-copy h4 { margin: .35cqw 0 .4cqw; font-size: 1.9cqw; font-weight: 600; letter-spacing: -.02em; color: var(--bone); }
+  .b-wide .pill { position: absolute; right: 2.4cqw; bottom: 2.6cqw; margin: 0; }
+  .b-wide .kicker { color: rgba(238, 244, 248, .75); }
+  .b-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.8cqw; }
+  .b-grid figure { margin: 0; min-width: 0; }
+  .b-grid img {
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    object-fit: cover;
+    display: block;
+    border-radius: .7cqw;
+    border: 1px solid rgba(238, 244, 248, .1);
+  }
+  .b-grid figcaption { padding-top: 1cqw; }
+  .b-grid b { display: block; font-size: 1.45cqw; font-weight: 600; line-height: 1.12; letter-spacing: -.01em; color: var(--bone); }
+  .b-grid span { display: block; margin-top: .4cqw; font-size: .95cqw; font-weight: 500; color: var(--muted-stage); }
+
+  /* C — Marquee */
+  .c-top { display: grid; grid-template-columns: 1.25fr .9fr; gap: 2.4cqw; align-items: stretch; }
+  .c-feature {
+    position: relative;
+    height: auto;
+    min-height: 34cqw;
+    border-radius: 1.2cqw;
+    overflow: hidden;
+    background: #0A0E13;
+  }
+  .c-feature .bg { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .c-shade {
+    position: absolute; inset: 0;
+    background:
+      linear-gradient(90deg, rgba(4, 6, 8, .55), transparent 60%),
+      linear-gradient(0deg, rgba(4, 6, 8, .94), rgba(4, 6, 8, .22) 55%, rgba(4, 6, 8, .05));
+  }
+  .c-copy { position: absolute; left: 2.8cqw; right: 2.8cqw; bottom: 2.8cqw; }
+  .c-copy h3 {
+    margin: .55cqw 0 .7cqw;
+    font-family: var(--display);
+    font-size: 4.6cqw;
+    font-weight: 400;
+    line-height: .95;
+    letter-spacing: -.02em;
+    color: var(--bone);
+  }
+  .c-copy .meta { font-size: 1.05cqw; }
+  .c-poster {
+    position: absolute;
+    right: 2.4cqw; top: 2.4cqw;
+    width: 7.5cqw;
+    aspect-ratio: 2 / 3;
+    padding: .55cqw;
+    background: #0A0E13;
+    border-radius: .5cqw;
+  }
+  .c-poster img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: .25cqw; }
+  .c-side { display: flex; flex-direction: column; gap: 1.4cqw; min-width: 0; }
+  .c-side-label { font-size: 1.4cqw; font-weight: 600; letter-spacing: -.01em; color: rgba(238, 244, 248, .86); }
+  .c-continue {
+    position: relative;
+    height: 21.4cqw;
+    border-radius: 1cqw;
+    overflow: hidden;
+    background: #0A0E13;
+  }
+  .c-continue img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .c-continue-shade {
+    position: absolute; inset: 0;
+    background: linear-gradient(0deg, rgba(4, 6, 8, .9), rgba(4, 6, 8, .15) 60%, rgba(4, 6, 8, .05));
+  }
+  .c-continue .copy { position: absolute; left: 1.4cqw; right: 1.4cqw; bottom: 1.3cqw; }
+  .c-continue .t { font-size: 1.55cqw; font-weight: 600; letter-spacing: -.02em; line-height: 1.05; color: var(--bone); }
+  .c-continue .m { margin-top: .35cqw; font-size: .95cqw; color: rgba(238, 244, 248, .7); }
+  .c-mini { display: flex; align-items: center; gap: 1.2cqw; min-width: 0; }
+  .c-mini img {
+    width: 6.8cqw;
+    aspect-ratio: 2 / 3;
+    object-fit: cover;
+    display: block;
+    border-radius: .4cqw;
+    border: 1px solid rgba(238, 244, 248, .1);
+  }
+  .c-mini b { display: block; font-size: 1.3cqw; font-weight: 600; line-height: 1.12; letter-spacing: -.01em; color: var(--bone); }
+  .c-mini span { display: block; margin-top: .3cqw; font-size: .9cqw; font-weight: 500; color: var(--muted-stage); }
+  .c-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.8cqw; }
+  .c-grid figure { margin: 0; min-width: 0; }
+  .c-grid img {
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    object-fit: cover;
+    display: block;
+    border-radius: .7cqw;
+    border: 1px solid rgba(238, 244, 248, .1);
+  }
+  .c-grid figcaption { padding-top: 1cqw; }
+  .c-grid b { display: block; font-size: 1.45cqw; font-weight: 600; line-height: 1.12; letter-spacing: -.01em; color: var(--bone); }
+  .c-grid span { display: block; margin-top: .4cqw; font-size: .95cqw; font-weight: 500; color: var(--muted-stage); }
+
+  .variant { display: none; }
+  .variant.active { display: block; }
+  .variant-cap {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 16px 2px 0;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .variant-cap p { margin: 0; max-width: 74ch; text-wrap: pretty; }
+  .variant-cap b { color: var(--fg); font-weight: 600; }
+  .type-line { flex: 0 0 auto; font-size: 11px; font-weight: 500; letter-spacing: .02em; white-space: nowrap; }
+
+  .page-footer {
+    margin-top: 46px;
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  @media (max-width: 760px) {
+    .shell { padding-top: 28px; padding-bottom: 48px; }
+    .masthead { grid-template-columns: 1fr; gap: 14px; align-items: start; }
+    .masthead h1 { font-size: clamp(44px, 13vw, 62px); }
+    .masthead .lede { max-width: none; font-size: 14px; }
+    .variant-cap { flex-direction: column; gap: 6px; }
+    .type-line { white-space: normal; }
+  }
+</style>
+
+<main class="shell">
+  <header class="masthead">
+    <h1>Movies,<br>three ways</h1>
+    <p class="lede">Three complete directions for the section. The current screen sets the row labels at <strong>8.8 sp</strong> and the card titles at <strong>9.4–9.6 sp</strong>; each of these moves to <strong>13–16 sp</strong> titles, 9–10 sp metadata and 34–44 sp features — and sets them in the same family as the rest of the launcher.</p>
+  </header>
+
+  <div class="tabs" role="tablist" aria-label="Movies section variations">
+    <button class="tab" id="tab-a" role="tab" aria-selected="true" aria-controls="variant-a" data-name="A — Cinema">A — Cinema</button>
+    <button class="tab" id="tab-b" role="tab" aria-selected="false" aria-controls="variant-b" data-name="B — Shelf">B — Shelf</button>
+    <button class="tab" id="tab-c" role="tab" aria-selected="false" aria-controls="variant-c" data-name="C — Marquee">C — Marquee</button>
+  </div>
+  <div class="screen-meta">
+    <span class="variant-name">A — Cinema</span>
+    <span class="scroll-hint">Scroll inside the screen ↓</span>
+  </div>
+
+  <section class="variant active" id="variant-a" role="tabpanel" aria-labelledby="tab-a">
+    <div class="screen">
+      <div class="stage">
+        <div class="stage-scroll" tabindex="0" aria-label="Cinema movie section preview, scrollable">
+          <div class="section">
+            <header class="sec-head"><h2>Movies</h2><p>Jellyfin / Kais / 11 movies</p></header>
+            <div class="a-hero">
+              <img class="bg" src="jellyfin/hero-backdrop.jpg" alt="">
+              <div class="a-shade"></div>
+              <div class="a-copy">
+                <div class="kicker">Recently added / Film</div>
+                <h3>Now You See Me 2</h3>
+                <div class="meta">2016 / Crime, Thriller / 2 h 9 min</div>
+                <span class="pill"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1.3v7.4L8.6 5Z" fill="currentColor"/></svg>Play in Wholphin</span>
+              </div>
+              <div class="a-poster"><img src="jellyfin/hero-poster.jpg" alt=""></div>
+            </div>
+            <div class="row-head"><span class="label">Continue watching</span><span class="note">2004</span></div>
+            <div class="a-continue">
+              <img src="jellyfin/backdrop-5.jpg" alt="">
+              <div class="a-continue-shade"></div>
+              <div class="copy"><div class="t">Kill Bill: Vol. 2</div><div class="m">2004 / 19% watched</div></div>
+              <div class="bar"><i style="width:19%"></i></div>
+            </div>
+            <div class="row-head"><span class="label">Recently added</span><span class="note">Jellyfin / Kais</span></div>
+            <div class="a-grid">
+              <figure><img src="jellyfin/poster-1.jpg" alt=""><figcaption><b>The Mosquito Bowl</b><span>2026</span></figcaption></figure>
+              <figure><img src="jellyfin/poster-2.jpg" alt=""><figcaption><b>Spider-Man: Brand New Day</b><span>2026</span></figcaption></figure>
+              <figure><img src="jellyfin/poster-3.jpg" alt=""><figcaption><b>The Odyssey</b><span>2026</span></figcaption></figure>
+              <figure><img src="jellyfin/poster-4.jpg" alt=""><figcaption><b>You Can See Everything</b><span>2026</span></figcaption></figure>
+              <figure><img src="jellyfin/poster-5.jpg" alt=""><figcaption><b>Kill Bill: Vol. 2</b><span>2004</span></figcaption></figure>
+            </div>
+          </div>
+        </div>
+        <div class="stage-fade"></div>
+        <div class="chrome">
+          <svg class="lens" viewBox="0 0 28 28" fill="none" aria-hidden="true"><circle cx="11" cy="14" r="6.6" stroke="currentColor" stroke-width="1.7"/><circle cx="11" cy="14" r="2.2" fill="currentColor"/><path d="M17.2 10.7 23 8.4M17.2 17.3 23 19.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          <div class="time"><span class="clock">22:40</span><span class="date">Thursday, December 3</span></div>
+          <svg class="gear" viewBox="0 0 28 28" fill="none" aria-hidden="true"><circle cx="14" cy="14" r="3.4" stroke="currentColor" stroke-width="1.5"/><circle cx="14" cy="14" r="7.2" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2.1 2.4" stroke-linecap="round"/></svg>
+        </div>
+        <nav class="rail" aria-label="Sections">
+          <span class="rail-row"><span class="rail-label">Apps</span><i></i></span>
+          <span class="rail-row on"><span class="rail-label">Movies</span><i></i></span>
+          <span class="rail-row"><span class="rail-label">Sports</span><i></i></span>
+        </nav>
+      </div>
+    </div>
+    <div class="variant-cap">
+      <p><b>Cinema.</b> Full-bleed key art, a wide resume card, and five posters with their titles set below the artwork at 13 sp. One family, Manrope, throughout — the most cinematic of the three.</p>
+      <span class="type-line">Labels 14 sp · titles 13–16 sp · meta 9–10 sp</span>
+    </div>
+  </section>
+
+  <section class="variant" id="variant-b" role="tabpanel" aria-labelledby="tab-b">
+    <div class="screen">
+      <div class="stage">
+        <div class="stage-scroll" tabindex="0" aria-label="Shelf movie section preview, scrollable">
+          <div class="section">
+            <header class="sec-head"><h2>Movies</h2><p>Jellyfin / Kais / 11 movies</p></header>
+            <div class="b-feature">
+              <div class="b-art">
+                <img src="jellyfin/hero-backdrop.jpg" alt="">
+                <span class="b-tag">Featured film</span>
+                <div class="b-poster"><img src="jellyfin/hero-poster.jpg" alt=""></div>
+              </div>
+              <div class="b-copy">
+                <div class="kicker">Recently added / Film</div>
+                <h3>Now You See Me 2</h3>
+                <div class="meta">2016 / Crime, Thriller / 2 h 9 min</div>
+                <span class="pill"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1.3v7.4L8.6 5Z" fill="currentColor"/></svg>Play in Wholphin</span>
+              </div>
+            </div>
+            <div class="row-head"><span class="label">Continue watching</span><span class="note">2004</span></div>
+            <div class="b-wide">
+              <img src="jellyfin/backdrop-5.jpg" alt="">
+              <div class="b-shade"></div>
+              <div class="b-wide-copy">
+                <div class="kicker">Resume / 19% watched</div>
+                <h4>Kill Bill: Vol. 2</h4>
+              </div>
+              <span class="pill">Resume</span>
+              <div class="bar"><i style="width:19%"></i></div>
+            </div>
+            <div class="row-head"><span class="label">Recently added</span><span class="note">Jellyfin / Kais</span></div>
+            <div class="b-grid">
+              <figure><img src="jellyfin/poster-1.jpg" alt=""><figcaption><b>The Mosquito Bowl</b><span>2026</span></figcaption></figure>
+              <figure><img src="jellyfin/poster-2.jpg" alt=""><figcaption><b>Spider-Man: Brand New Day</b><span>2026</span></figcaption></figure>
+              <figure><img src="jellyfin/poster-3.jpg" alt=""><figcaption><b>The Odyssey</b><span>2026</span></figcaption></figure>
+              <figure><img src="jellyfin/poster-4.jpg" alt=""><figcaption><b>You Can See Everything</b><span>2026</span></figcaption></figure>
+            </div>
+          </div>
+        </div>
+        <div class="stage-fade"></div>
+        <div class="chrome">
+          <svg class="lens" viewBox="0 0 28 28" fill="none" aria-hidden="true"><circle cx="11" cy="14" r="6.6" stroke="currentColor" stroke-width="1.7"/><circle cx="11" cy="14" r="2.2" fill="currentColor"/><path d="M17.2 10.7 23 8.4M17.2 17.3 23 19.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          <div class="time"><span class="clock">22:40</span><span class="date">Thursday, December 3</span></div>
+          <svg class="gear" viewBox="0 0 28 28" fill="none" aria-hidden="true"><circle cx="14" cy="14" r="3.4" stroke="currentColor" stroke-width="1.5"/><circle cx="14" cy="14" r="7.2" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2.1 2.4" stroke-linecap="round"/></svg>
+        </div>
+        <nav class="rail" aria-label="Sections">
+          <span class="rail-row"><span class="rail-label">Apps</span><i></i></span>
+          <span class="rail-row on"><span class="rail-label">Movies</span><i></i></span>
+          <span class="rail-row"><span class="rail-label">Sports</span><i></i></span>
+        </nav>
+      </div>
+    </div>
+    <div class="variant-cap">
+      <p><b>Shelf.</b> A contained feature card, a full-width resume banner, and four larger posters at 14.5 sp. The calmest and most legible direction, with the artwork doing less shouting.</p>
+      <span class="type-line">Labels 14.5 sp · titles 14–18 sp · meta 9–10 sp</span>
+    </div>
+  </section>
+
+  <section class="variant" id="variant-c" role="tabpanel" aria-labelledby="tab-c">
+    <div class="screen">
+      <div class="stage">
+        <div class="stage-scroll" tabindex="0" aria-label="Marquee movie section preview, scrollable">
+          <div class="section">
+            <header class="sec-head"><h2>Movies</h2><p>Jellyfin / Kais / 11 movies</p></header>
+            <div class="c-top">
+              <div class="c-feature">
+                <img class="bg" src="jellyfin/hero-backdrop.jpg" alt="">
+                <div class="c-shade"></div>
+                <div class="c-copy">
+                  <div class="kicker">Recently added / Film</div>
+                  <h3>Now You See Me 2</h3>
+                  <div class="meta">2016 / Crime, Thriller / 2 h 9 min</div>
+                  <span class="pill"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1.3v7.4L8.6 5Z" fill="currentColor"/></svg>Play in Wholphin</span>
+                </div>
+                <div class="c-poster"><img src="jellyfin/hero-poster.jpg" alt=""></div>
+              </div>
+              <div class="c-side">
+                <div class="c-side-label">Up next</div>
+                <div class="c-continue">
+                  <img src="jellyfin/backdrop-5.jpg" alt="">
+                  <div class="c-continue-shade"></div>
+                  <div class="copy"><div class="t">Kill Bill: Vol. 2</div><div class="m">2004 / 19% watched</div></div>
+                  <div class="bar"><i style="width:19%"></i></div>
+                </div>
+                <div class="c-mini"><img src="jellyfin/poster-1.jpg" alt=""><div><b>The Mosquito Bowl</b><span>2026</span></div></div>
+              </div>
+            </div>
+            <div class="row-head"><span class="label">Recently added</span><span class="note">Jellyfin / Kais</span></div>
+            <div class="c-grid">
+              <figure><img src="jellyfin/poster-1.jpg" alt=""><figcaption><b>The Mosquito Bowl</b><span>2026</span></figcaption></figure>
+              <figure><img src="jellyfin/poster-2.jpg" alt=""><figcaption><b>Spider-Man: Brand New Day</b><span>2026</span></figcaption></figure>
+              <figure><img src="jellyfin/poster-4.jpg" alt=""><figcaption><b>You Can See Everything</b><span>2026</span></figcaption></figure>
+              <figure><img src="jellyfin/poster-6.jpg" alt=""><figcaption><b>Spirited Away</b><span>2001</span></figcaption></figure>
+            </div>
+          </div>
+        </div>
+        <div class="stage-fade"></div>
+        <div class="chrome">
+          <svg class="lens" viewBox="0 0 28 28" fill="none" aria-hidden="true"><circle cx="11" cy="14" r="6.6" stroke="currentColor" stroke-width="1.7"/><circle cx="11" cy="14" r="2.2" fill="currentColor"/><path d="M17.2 10.7 23 8.4M17.2 17.3 23 19.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          <div class="time"><span class="clock">22:40</span><span class="date">Thursday, December 3</span></div>
+          <svg class="gear" viewBox="0 0 28 28" fill="none" aria-hidden="true"><circle cx="14" cy="14" r="3.4" stroke="currentColor" stroke-width="1.5"/><circle cx="14" cy="14" r="7.2" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2.1 2.4" stroke-linecap="round"/></svg>
+        </div>
+        <nav class="rail" aria-label="Sections">
+          <span class="rail-row"><span class="rail-label">Apps</span><i></i></span>
+          <span class="rail-row on"><span class="rail-label">Movies</span><i></i></span>
+          <span class="rail-row"><span class="rail-label">Sports</span><i></i></span>
+        </nav>
+      </div>
+    </div>
+    <div class="variant-cap">
+      <p><b>Marquee.</b> A split feature with a live Up next column and a poster marquee below. Instrument Serif is used only on the feature title, at 44 sp; every other label is Manrope.</p>
+      <span class="type-line">Labels 14 sp · titles 12.5–15 sp · feature 44 sp</span>
+    </div>
+  </section>
+
+  <footer class="page-footer">Pick A, B, or C — the projector stays unchanged until then.</footer>
+</main>
+
+<script>
+  const tabs = Array.from(document.querySelectorAll('.tab'));
+  const panels = Array.from(document.querySelectorAll('.variant'));
+  const variantName = document.querySelector('.variant-name');
+
+  function activate(tab) {
+    const id = tab.getAttribute('aria-controls');
+    tabs.forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
+    panels.forEach((panel) => panel.classList.toggle('active', panel.id === id));
+    variantName.textContent = tab.dataset.name;
+    const scroller = document.querySelector('#' + id + ' .stage-scroll');
+    if (scroller) scroller.scrollTop = 0;
+  }
+
+  tabs.forEach((tab) => tab.addEventListener('click', () => activate(tab)));
+
+  const fromHash = tabs.find((tab) => tab.id === 'tab-' + location.hash.slice(1));
+  if (fromHash) activate(fromHash);
+</script>
