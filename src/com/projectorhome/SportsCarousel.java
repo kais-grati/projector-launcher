@@ -1,0 +1,460 @@
+package com.projectorhome;
+
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.KeyEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+public class SportsCarousel extends LinearLayout {
+    private static final int BONE = Ui.BONE;
+    private static final int MUTED = Ui.MUTED;
+    private static final int ACCENT = Ui.ACCENT;
+    private static final int SETS = 3;
+
+    private static final class Item {
+        final String kicker, title, url;
+        final int image, glow;
+        final boolean tennis;
+        Bitmap bitmap;
+        Item(String kicker, String title, int image, int glow, String url, boolean tennis) {
+            this.kicker = kicker;
+            this.title = title;
+            this.image = image;
+            this.glow = glow;
+            this.url = url;
+            this.tennis = tennis;
+        }
+    }
+
+    private final List<Item> items = new ArrayList<>();
+    private final List<View> cards = new ArrayList<>();
+    private final List<ImageView> cardArts = new ArrayList<>();
+    private final List<View> dots = new ArrayList<>();
+    private final Map<Integer, Bitmap> imageCache = new HashMap<>();
+    private final Ui.Glow glow;
+    private HorizontalScrollView scroller;
+    private LinearLayout track;
+    private LinearLayout dotsRow;
+    private boolean jumping;
+    private int selectionGeneration;
+
+    public SportsCarousel(Context context, Ui.Glow glow) {
+        super(context);
+        this.glow = glow;
+        setOrientation(VERTICAL);
+        setPadding(0, dp(20), 0, dp(24));
+
+        loadInitialItems();
+        addView(buildHeader());
+        addView(buildScroller());
+        addView(buildDots());
+        select(items.size());
+        SportsFeed.refresh(context, this::applyFeed);
+    }
+
+    private void loadInitialItems() {
+        List<SportsFeed.FeedItem> cached = SportsFeed.cached(getContext());
+        if (!cached.isEmpty()) {
+            itemsFromFeed(cached, null);
+        } else {
+            bundledItems();
+        }
+    }
+
+    private void bundledItems() {
+        items.add(new Item("Football / Premier League", "Arsenal 2–2 Manchester City",
+                R.drawable.sport_football, 0xFFC8102E,
+                "https://www.youtube.com/watch?v=XDmHFmGl5zI", false));
+        items.add(new Item("Football / Premier League", "Aston Villa 2–1 Everton",
+                R.drawable.sport_football2, 0xFF670E36,
+                "https://www.youtube.com/watch?v=WPz5uBx1exk", false));
+        items.add(new Item("Football / La Liga", "Barcelona 2–1 Atlético Madrid",
+                R.drawable.sport_football3, 0xFF004D98,
+                "https://www.youtube.com/watch?v=PdN0apYhzys", false));
+        items.add(new Item("Football / Bundesliga", "Dortmund 1–2 Leverkusen",
+                R.drawable.sport_football4, 0xFFFDE100,
+                "https://www.youtube.com/watch?v=H7124DPsEsI", false));
+        items.add(new Item("Football / Serie A", "Cagliari 0–1 AC Milan",
+                R.drawable.sport_football5, 0xFFFB090B,
+                "https://www.youtube.com/watch?v=qu1Am4dtc5k", false));
+        items.add(new Item("Basketball / NBA", "Clippers 122–124 Timberwolves",
+                R.drawable.sport_nba, 0xFFFDB927,
+                "https://www.youtube.com/watch?v=7ew-KX6RmFQ", false));
+        items.add(new Item("American Football / NFL", "Buccaneers 20–38 Panthers",
+                R.drawable.sport_nfl, 0xFF2C7A5B,
+                "https://www.youtube.com/watch?v=xKogXztzgqM", false));
+        items.add(new Item("Motorsport / Formula 1", "Qatar Grand Prix",
+                R.drawable.sport_f1, 0xFFFF2D3D,
+                "https://www.youtube.com/watch?v=G_FfByX4QBI", false));
+        items.add(new Item("Tennis / ATP", "Zverev vs Alcaraz", 0, 0xFFD7FF4A,
+                "https://www.youtube.com/results?search_query=Zverev+Alcaraz+highlights", true));
+        items.add(new Item("Football / Ligue 1", "Lyon 1–3 Monaco",
+                R.drawable.sport_football6, 0xFF1B3A8C,
+                "https://www.youtube.com/watch?v=ogZ_SXzxfyU", false));
+    }
+
+    private void itemsFromFeed(List<SportsFeed.FeedItem> feed, Map<String, Bitmap> images) {
+        items.clear();
+        for (SportsFeed.FeedItem item : feed) {
+            Item entry = new Item(item.kicker, item.title, fallbackFor(item.sport),
+                    item.glow, item.url, item.tennis);
+            if (images != null && item.imageUrl != null) {
+                entry.bitmap = images.get(item.imageUrl);
+            }
+            items.add(entry);
+        }
+    }
+
+    private int fallbackFor(String sport) {
+        if (sport == null) return R.drawable.sport_football;
+        switch (sport) {
+            case "nba": return R.drawable.sport_nba;
+            case "nfl": return R.drawable.sport_nfl;
+            case "f1": return R.drawable.sport_f1;
+            case "tennis": return 0;
+            default: return R.drawable.sport_football;
+        }
+    }
+
+    private void applyFeed(List<SportsFeed.FeedItem> feed, Map<String, Bitmap> images) {
+        if (feed == null || feed.isEmpty()) return;
+        if (findFocus() != null) return;
+        itemsFromFeed(feed, images);
+        fillTrack();
+        fillDots();
+        select(items.size());
+    }
+
+    private View buildHeader() {
+        LinearLayout head = new LinearLayout(getContext());
+        head.setGravity(Gravity.BOTTOM);
+        head.setOrientation(LinearLayout.HORIZONTAL);
+        head.setPadding(dp(40), 0, dp(40), dp(9));
+        TextView t = new TextView(getContext());
+        t.setText("Sports");
+        t.setTextColor(BONE);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20.2f);
+        t.setTypeface(Ui.font(getContext(), 600));
+        t.setLetterSpacing(-.03f);
+        TextView s = new TextView(getContext());
+        s.setText("Highlights across sports");
+        s.setTextColor(MUTED);
+        s.setTextSize(TypedValue.COMPLEX_UNIT_SP, 7.7f);
+        s.setTypeface(Ui.font(getContext(), 400));
+        head.addView(t, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        head.addView(s);
+        return head;
+    }
+
+    private View buildScroller() {
+        scroller = new HorizontalScrollView(getContext());
+        scroller.setHorizontalScrollBarEnabled(false);
+        scroller.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        scroller.setClipChildren(false);
+        scroller.setClipToPadding(false);
+
+        track = new LinearLayout(getContext());
+        track.setOrientation(HORIZONTAL);
+        track.setClipChildren(false);
+        track.setClipToPadding(false);
+        track.setPadding(dp(0), dp(10), dp(0), dp(10));
+        scroller.addView(track);
+
+        fillTrack();
+
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(190));
+        scroller.setLayoutParams(slp);
+        return scroller;
+    }
+
+    private void fillTrack() {
+        track.removeAllViews();
+        cards.clear();
+        cardArts.clear();
+        for (int set = 0; set < SETS; set++) {
+            for (int i = 0; i < items.size(); i++) {
+                View card = buildCard(items.get(i));
+                final int index = set * items.size() + i;
+                ImageView art = null;
+                if (!items.get(i).tennis) {
+                    View first = ((ViewGroup) card).getChildAt(0);
+                    if (first instanceof ImageView) art = (ImageView) first;
+                }
+                cardArts.add(art);
+                card.setTag(index);
+                card.setOnKeyListener((v, keyCode, event) -> {
+                    if (event.getAction() != KeyEvent.ACTION_DOWN) return false;
+                    // Held D-pad must never run off the three cloned sets. Rewind instantly
+                    // to the identical middle card, then slide one card to the real neighbour.
+                    if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT && index == 0) {
+                        jumping = true;
+                        cards.get(items.size()).requestFocus();
+                        jumping = false;
+                        cards.get(items.size() - 1).requestFocus();
+                        return true;
+                    }
+                    if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT && index == items.size() * 3 - 1) {
+                        jumping = true;
+                        cards.get(items.size() * 2 - 1).requestFocus();
+                        jumping = false;
+                        cards.get(items.size() * 2).requestFocus();
+                        return true;
+                    }
+                    return false;
+                });
+                card.setOnFocusChangeListener((v, has) -> {
+                    if (has) {
+                        if (glow != null) glow.set(items.get(index % items.size()).glow);
+                        select(index);
+                    }
+                });
+                track.addView(card);
+                cards.add(card);
+            }
+        }
+    }
+
+    private View buildCard(Item item) {
+        FrameLayout card = new FrameLayout(getContext());
+        card.setFocusable(true);
+        card.setClipChildren(true);
+        FocusBg ring = new FocusBg(0, getResources().getDisplayMetrics().density,
+                11.5f, false);
+        card.setForeground(ring);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0xFF0A0E13);
+        bg.setCornerRadius(dp(11));
+        card.setBackground(bg);
+
+        if (item.tennis) {
+            View art = new View(getContext());
+            GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                    new int[]{0xFF1E5A36, 0xFF07130D});
+            art.setBackground(g);
+            card.addView(art, match());
+            TennisView ball = new TennisView(getContext());
+            FrameLayout.LayoutParams blp = new FrameLayout.LayoutParams(dp(110), dp(110),
+                    Gravity.CENTER);
+            card.addView(ball, blp);
+        } else {
+            ImageView art = new ImageView(getContext());
+            art.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            art.setImageBitmap(cardBitmap(item));
+            card.addView(art, match());
+        }
+
+        View shade = new View(getContext());
+        shade.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,
+                new int[]{0xE607090D, 0x3307090D, 0x0007090D}));
+        card.addView(shade, match());
+
+        LinearLayout copy = new LinearLayout(getContext());
+        copy.setOrientation(LinearLayout.VERTICAL);
+        copy.setPadding(dp(12), dp(8), dp(12), dp(11));
+        copy.setGravity(Gravity.BOTTOM);
+        TextView kicker = new TextView(getContext());
+        kicker.setText(item.kicker);
+        kicker.setTextColor(0xB3EEF4F8);
+        kicker.setTextSize(TypedValue.COMPLEX_UNIT_SP, 6.5f);
+        kicker.setTypeface(Ui.font(getContext(), 600));
+        TextView title = new TextView(getContext());
+        title.setText(item.title);
+        title.setTextColor(BONE);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        title.setTypeface(Ui.font(getContext(), 600));
+        title.setMaxLines(2);
+        TextView play = new TextView(getContext());
+        play.setText("Highlights");
+        play.setTextColor(ACCENT);
+        play.setTextSize(TypedValue.COMPLEX_UNIT_SP, 6f);
+        play.setTypeface(Ui.font(getContext(), 700));
+        copy.addView(kicker);
+        copy.addView(title);
+        copy.addView(play);
+        FrameLayout.LayoutParams clp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.BOTTOM);
+        card.addView(copy, clp);
+
+        TextView yt = new TextView(getContext());
+        yt.setText("YouTube");
+        yt.setTextColor(Color.WHITE);
+        yt.setTextSize(TypedValue.COMPLEX_UNIT_SP, 5f);
+        yt.setTypeface(Ui.font(getContext(), 700));
+        GradientDrawable ybg = new GradientDrawable();
+        ybg.setColor(0xFFFF0033);
+        ybg.setCornerRadius(dp(3));
+        yt.setBackground(ybg);
+        yt.setPadding(dp(5), dp(2), dp(5), dp(2));
+        FrameLayout.LayoutParams ylp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.END | Gravity.TOP);
+        ylp.topMargin = dp(9);
+        ylp.rightMargin = dp(9);
+        card.addView(yt, ylp);
+
+        card.setOnClickListener(v -> open(item.url));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(288), dp(162));
+        lp.rightMargin = dp(17);
+        card.setLayoutParams(lp);
+        card.setScaleX(0.88f);
+        card.setScaleY(0.88f);
+        card.setAlpha(0.5f);
+        return card;
+    }
+
+    private View buildDots() {
+        dotsRow = new LinearLayout(getContext());
+        dotsRow.setGravity(Gravity.CENTER);
+        dotsRow.setOrientation(HORIZONTAL);
+        dotsRow.setPadding(0, dp(2), 0, 0);
+        fillDots();
+        return dotsRow;
+    }
+
+    private void fillDots() {
+        dotsRow.removeAllViews();
+        dots.clear();
+        for (int i = 0; i < items.size(); i++) {
+            View dot = new View(getContext());
+            GradientDrawable g = new GradientDrawable();
+            g.setShape(GradientDrawable.OVAL);
+            g.setColor(0x40EEF4F8);
+            dot.setBackground(g);
+            LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(5), dp(5));
+            dlp.leftMargin = dp(3);
+            dlp.rightMargin = dp(3);
+            dotsRow.addView(dot, dlp);
+            dots.add(dot);
+        }
+    }
+
+    private void select(int index) {
+        final boolean instant = jumping;
+        final int generation = ++selectionGeneration;
+        int real = ((index % items.size()) + items.size()) % items.size();
+        for (int i = 0; i < cards.size(); i++) {
+            View card = cards.get(i);
+            int cardIndex = (int) card.getTag();
+            boolean on = cardIndex == index;
+            int distance = Math.abs(cardIndex - index);
+            boolean near = distance <= 4;
+            boolean animated = distance <= 2;
+            ImageView art = cardArts.get(i);
+            FocusBg ring = (FocusBg) card.getForeground();
+            if (near) {
+                if (art != null) {
+                    art.setImageBitmap(cardBitmap(items.get(cardIndex % items.size())));
+                }
+                if (!instant && animated) {
+                    card.animate().scaleX(on ? 1.12f : 0.88f).scaleY(on ? 1.12f : 0.88f)
+                            .alpha(on ? 1f : 0.5f).setDuration(220).start();
+                } else {
+                    card.setScaleX(on ? 1.12f : 0.88f);
+                    card.setScaleY(on ? 1.12f : 0.88f);
+                    card.setAlpha(on ? 1f : 0.5f);
+                }
+                if (ring != null) ring.setFocused(on);
+            }
+        }
+        for (int i = 0; i < dots.size(); i++) {
+            GradientDrawable g = new GradientDrawable();
+            g.setShape(GradientDrawable.OVAL);
+            g.setColor(i == real ? ACCENT : 0x40EEF4F8);
+            dots.get(i).setBackground(g);
+        }
+        View card = cards.get(index);
+        scroller.post(() -> {
+            int target = card.getLeft() - (scroller.getWidth() - card.getWidth()) / 2;
+            if (instant) scroller.scrollTo(target, 0);
+            else scroller.smoothScrollTo(target, 0);
+        });
+        // Never clear or restyle far cards before the scroll lands; they may still be
+        // on screen during the transition. Clean them up on the next tick.
+        scroller.postDelayed(() -> {
+            if (generation != selectionGeneration) return;
+            for (int i = 0; i < cards.size(); i++) {
+                View other = cards.get(i);
+                int cardIndex = (int) other.getTag();
+                if (Math.abs(cardIndex - index) <= 4) continue;
+                ImageView art = cardArts.get(i);
+                if (art != null) art.setImageDrawable(null);
+                other.setScaleX(1f);
+                other.setScaleY(1f);
+                other.setAlpha(1f);
+                FocusBg ring = (FocusBg) other.getForeground();
+                if (ring != null) ring.setFocused(false);
+            }
+        }, 32);
+    }
+
+    private void open(String url) {
+        try {
+            Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(i);
+        } catch (Exception ignored) { }
+    }
+
+    private FrameLayout.LayoutParams match() {
+        return new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+    }
+
+    private Bitmap cardBitmap(Item item) {
+        if (item.bitmap != null) return item.bitmap;
+        if (item.image == 0) return null;
+        Bitmap bitmap = imageCache.get(item.image);
+        if (bitmap == null) {
+            BitmapFactory.Options options = new BitmapFactory.Options();
+            options.inPreferredConfig = Bitmap.Config.RGB_565;
+            bitmap = BitmapFactory.decodeResource(getResources(), item.image, options);
+            imageCache.put(item.image, bitmap);
+        }
+        return bitmap;
+    }
+
+    private int dp(float v) {
+        return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v,
+                getResources().getDisplayMetrics()));
+    }
+
+    private static class TennisView extends View {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        TennisView(Context c) { super(c); }
+        @Override protected void onDraw(Canvas canvas) {
+            float w = getWidth(), h = getHeight(), m = Math.min(w, h);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(m / 28f);
+            paint.setColor(0x88D7FF4A);
+            canvas.drawCircle(w / 2f, h / 2f, m * 0.38f, paint);
+            canvas.drawArc(w / 2f - m * 0.38f, h / 2f - m * 0.38f,
+                    w / 2f + m * 0.38f, h / 2f + m * 0.38f, 200f, 140f, false, paint);
+            canvas.drawArc(w / 2f - m * 0.38f, h / 2f - m * 0.38f,
+                    w / 2f + m * 0.38f, h / 2f + m * 0.38f, 20f, 140f, false, paint);
+        }
+    }
+}

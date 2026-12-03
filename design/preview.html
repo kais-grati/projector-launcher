@@ -1,0 +1,870 @@
+<title>Projector Home</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700&display=swap">
+<style>
+  :root {
+    /* Palette: warm paper, ink, brass */
+    --page-bg: #F2EDE4;
+    --page-fg: #1A1712;
+    --page-muted: #6D6355;
+    --page-line: rgba(26, 23, 18, .15);
+    --page-accent: #8A6630;
+    --page-soft: #E8E1D3;
+    /* Type: Instrument Serif for display, Manrope for UI */
+    --ui: "Manrope", "Inter", system-ui, -apple-system, sans-serif;
+    --display: "Instrument Serif", "Iowan Old Style", Georgia, serif;
+    color-scheme: light;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --page-bg: #12100E;
+      --page-fg: #F1EADF;
+      --page-muted: #A79C8B;
+      --page-line: rgba(241, 234, 223, .16);
+      --page-accent: #D6AE6A;
+      --page-soft: #1A1714;
+      color-scheme: dark;
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --page-bg: #12100E;
+    --page-fg: #F1EADF;
+    --page-muted: #A79C8B;
+    --page-line: rgba(241, 234, 223, .16);
+    --page-accent: #D6AE6A;
+    --page-soft: #1A1714;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--page-bg);
+    color: var(--page-fg);
+    font-family: var(--ui);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+
+  .page {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding-block: clamp(28px, 5vw, 64px) 56px;
+  }
+
+  .intro {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 420px);
+    gap: clamp(24px, 5vw, 64px);
+    align-items: end;
+    padding-bottom: clamp(28px, 5vw, 48px);
+    border-bottom: 1px solid var(--page-line);
+  }
+
+  .intro h1 {
+    font-family: var(--display);
+    font-weight: 400;
+    font-size: clamp(44px, 7vw, 76px);
+    line-height: .95;
+    letter-spacing: -.02em;
+    margin: 0;
+    text-wrap: balance;
+  }
+
+  .intro .lede {
+    margin: 0 0 6px;
+    color: var(--page-muted);
+    font-size: 15px;
+    line-height: 1.65;
+    max-width: 42ch;
+  }
+
+  .theatre { padding-block: clamp(20px, 4vw, 36px) 0; }
+
+  /* —— The screen: fixed dark tokens, independent of the page theme —— */
+  .stage {
+    --ink: #0B0A08;
+    --bone: #F3EBDD;
+    --muted: #A99E8D;
+    --accent: #E7A94C;
+    --accent-soft: rgba(231, 169, 76, .16);
+    --glass: rgba(17, 14, 10, .55);
+    --glass-line: rgba(243, 235, 221, .16);
+    position: relative;
+    container-type: inline-size;
+    aspect-ratio: 16 / 9;
+    width: 100%;
+    overflow: hidden;
+    border-radius: 6px;
+    border: 1px solid var(--page-line);
+    background: #08080A;
+    color: var(--bone);
+    isolation: isolate;
+    box-shadow: 0 32px 64px -32px rgba(0, 0, 0, .55);
+    font-family: var(--ui);
+  }
+
+  .stage[data-accent="ice"] {
+    --accent: #BFD8E6;
+    --accent-soft: rgba(191, 216, 230, .16);
+  }
+
+  .stage button { font: inherit; }
+
+  .stage :focus-visible {
+    outline: 1.5px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .bg {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity .6s ease;
+    background:
+      radial-gradient(90% 90% at 76% 12%, var(--g1, #2E5A5E) 0%, transparent 58%),
+      linear-gradient(115deg, var(--g2, #10292E) 0%, var(--g3, #071013) 62%, #07080A 100%);
+    will-change: opacity;
+  }
+
+  .bg-a { opacity: 1; }
+
+  .scrim { position: absolute; inset: 0; pointer-events: none; }
+
+  .scrim-left {
+    background: linear-gradient(90deg,
+      rgba(7, 8, 10, .92) 0%,
+      rgba(7, 8, 10, .72) 28%,
+      rgba(7, 8, 10, .18) 55%,
+      transparent 72%);
+  }
+
+  .scrim-bottom {
+    background: linear-gradient(0deg,
+      rgba(7, 8, 10, .78) 0%,
+      rgba(7, 8, 10, .22) 26%,
+      transparent 45%);
+  }
+
+  .grain {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: .05;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
+    background-size: 180px 180px;
+  }
+
+  .stage-top {
+    position: absolute;
+    top: 3.2cqw;
+    left: 4.2cqw;
+    right: 4.2cqw;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 3;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: .8cqw;
+    color: var(--bone);
+  }
+
+  .brand svg { width: 2.5cqw; height: 2.5cqw; display: block; }
+
+  .clock {
+    font-size: 1.65cqw;
+    font-weight: 500;
+    letter-spacing: .02em;
+    font-variant-numeric: tabular-nums;
+    color: var(--bone);
+    opacity: .9;
+  }
+
+  .stage-main {
+    position: absolute;
+    top: 20.5cqw;
+    left: 4.2cqw;
+    right: 4.2cqw;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: 27cqw minmax(0, 1fr);
+    gap: 4.2cqw;
+    align-items: start;
+  }
+
+  .hero { padding-top: 2.2cqw; min-width: 0; }
+
+  .kicker {
+    margin: 0 0 1.2cqw;
+    display: flex;
+    align-items: center;
+    gap: .9cqw;
+    font-size: .95cqw;
+    font-weight: 600;
+    letter-spacing: .02em;
+    color: var(--muted);
+  }
+
+  .kicker .rule {
+    width: 1.5cqw;
+    height: 1px;
+    background: var(--accent);
+    opacity: .85;
+  }
+
+  .hero-title {
+    margin: 0;
+    font-family: var(--display);
+    font-weight: 400;
+    font-size: 5.6cqw;
+    line-height: .98;
+    letter-spacing: -.015em;
+    text-wrap: balance;
+  }
+
+  .hero-meta {
+    margin: 1.5cqw 0 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .8cqw;
+    font-size: 1.18cqw;
+    color: var(--muted);
+  }
+
+  .hero-meta .slash { color: var(--accent); opacity: .9; }
+
+  .progress {
+    position: relative;
+    width: 100%;
+    height: .24cqw;
+    margin-top: 2.1cqw;
+    border-radius: 99px;
+    background: rgba(243, 235, 221, .18);
+    --p: 34%;
+  }
+
+  .progress .bar {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: var(--p);
+    border-radius: 99px;
+    background: var(--accent);
+  }
+
+  .progress .lamp {
+    position: absolute;
+    left: var(--p);
+    top: 50%;
+    width: .7cqw;
+    height: .7cqw;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    background: var(--accent);
+    box-shadow: 0 0 0 .25cqw var(--accent-soft), 0 0 1.1cqw var(--accent);
+  }
+
+  .rail-wrap { min-width: 0; }
+
+  .rail-title {
+    margin: 0 0 .7cqw;
+    font-size: 1.12cqw;
+    font-weight: 500;
+    letter-spacing: .01em;
+    color: rgba(243, 235, 221, .72);
+  }
+
+  .rail {
+    display: flex;
+    gap: 1.05cqw;
+    overflow-x: auto;
+    padding: .9cqw .2cqw 1.2cqw;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  .rail::-webkit-scrollbar { display: none; }
+
+  .poster {
+    position: relative;
+    flex: 0 0 auto;
+    width: 9.2cqw;
+    aspect-ratio: 2 / 3;
+    padding: 0;
+    border: 0;
+    border-radius: .55cqw;
+    overflow: hidden;
+    color: var(--bone);
+    text-align: left;
+    cursor: pointer;
+    scroll-snap-align: start;
+    background:
+      radial-gradient(120% 80% at 82% 0%, rgba(255, 255, 255, .13), transparent 55%),
+      linear-gradient(158deg, var(--pa, #1B3D42), var(--pb, #0A171B));
+    box-shadow: inset 0 0 0 1px rgba(243, 235, 221, .12);
+    transform: translateY(0) scale(1);
+    transition: transform .16s ease, box-shadow .16s ease;
+  }
+
+  .poster::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(0deg, rgba(7, 7, 8, .74) 0%, rgba(7, 7, 8, .1) 52%, transparent 72%);
+  }
+
+  .poster.is-focused {
+    transform: translateY(-.45cqw) scale(1.04);
+    box-shadow: 0 0 0 1.5px var(--accent), 0 1.6cqw 3.2cqw -1.4cqw rgba(0, 0, 0, .72);
+    z-index: 2;
+  }
+
+  .poster-initial {
+    position: absolute;
+    top: .5cqw;
+    right: .8cqw;
+    z-index: 1;
+    font-family: var(--display);
+    font-size: 6.4cqw;
+    line-height: .8;
+    color: rgba(243, 235, 221, .16);
+  }
+
+  .poster-copy {
+    position: absolute;
+    left: .85cqw;
+    right: .85cqw;
+    bottom: .8cqw;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    gap: .25cqw;
+  }
+
+  .poster-name {
+    font-family: var(--display);
+    font-size: 1.35cqw;
+    line-height: 1.05;
+    letter-spacing: -.005em;
+  }
+
+  .poster-kind {
+    font-size: .72cqw;
+    font-weight: 500;
+    color: rgba(243, 235, 221, .6);
+  }
+
+  /* Clean typeface option */
+  .stage[data-title="sans"] .hero-title,
+  .stage[data-title="sans"] .poster-name {
+    font-family: var(--ui);
+    font-weight: 600;
+    letter-spacing: -.03em;
+  }
+
+  .stage[data-title="sans"] .hero-title { font-size: 4.7cqw; line-height: 1.02; }
+  .stage[data-title="sans"] .poster-name { font-size: .98cqw; letter-spacing: -.02em; }
+  .stage[data-title="sans"] .poster-initial { font-family: var(--ui); font-weight: 700; }
+
+  .dock {
+    position: absolute;
+    left: 50%;
+    bottom: 3.8cqw;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    gap: .7cqw;
+    padding: 1.05cqw;
+    border-radius: 2.6cqw;
+    background: var(--glass);
+    border: 1px solid var(--glass-line);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    box-shadow: 0 1.8cqw 4cqw -2cqw rgba(0, 0, 0, .55);
+    transform: translateX(-50%);
+  }
+
+  .tile {
+    width: 3.6cqw;
+    height: 3.6cqw;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    border-radius: 1.15cqw;
+    border: 1px solid rgba(243, 235, 221, .1);
+    background: rgba(243, 235, 221, .06);
+    color: var(--bone);
+    cursor: pointer;
+    transition: transform .14s ease, background .14s ease, box-shadow .14s ease;
+  }
+
+  .tile svg { width: 1.9cqw; height: 1.9cqw; display: block; }
+
+  .tile:hover,
+  .tile:focus-visible {
+    transform: translateY(-.25cqw);
+    background: var(--accent-soft);
+    box-shadow: 0 0 0 1px var(--accent);
+  }
+
+  .tile:focus-visible { outline: none; }
+
+  .dock-sep {
+    width: 1px;
+    height: 2.2cqw;
+    margin: 0 .35cqw;
+    background: var(--glass-line);
+  }
+
+  /* —— Controls —— */
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px 32px;
+    padding-top: 16px;
+  }
+
+  .control-groups {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 28px;
+  }
+
+  .control { display: flex; align-items: center; gap: 10px; }
+
+  .control-label {
+    font-size: 12px;
+    color: var(--page-muted);
+  }
+
+  .seg, .swatch {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 13px;
+    border-radius: 999px;
+    border: 1px solid var(--page-line);
+    background: transparent;
+    color: var(--page-muted);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .seg.is-on, .swatch.is-on {
+    border-color: var(--page-fg);
+    color: var(--page-fg);
+    background: var(--page-soft);
+  }
+
+  .seg:focus-visible, .swatch:focus-visible {
+    outline: 2px solid var(--page-accent);
+    outline-offset: 2px;
+  }
+
+  .swatch i {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: var(--sw);
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, .18);
+  }
+
+  .hint {
+    margin: 0;
+    font-size: 12px;
+    color: var(--page-muted);
+  }
+
+  .action {
+    min-height: 20px;
+    margin: 10px 0 0;
+    font-size: 13px;
+    color: var(--page-muted);
+  }
+
+  /* —— Notes —— */
+  .notes {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(20px, 4vw, 44px);
+    margin-top: clamp(36px, 6vw, 64px);
+    padding-top: clamp(20px, 3vw, 28px);
+    border-top: 1px solid var(--page-line);
+  }
+
+  .notes > div { min-width: 0; }
+
+  .notes h2 {
+    font-family: var(--display);
+    font-size: 24px;
+    font-weight: 400;
+    letter-spacing: -.01em;
+    margin: 0 0 8px;
+  }
+
+  .notes p {
+    margin: 0;
+    color: var(--page-muted);
+    font-size: 14px;
+    line-height: 1.62;
+  }
+
+  .decisions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr);
+    gap: clamp(20px, 5vw, 64px);
+    margin-top: clamp(36px, 6vw, 64px);
+    padding-top: clamp(20px, 3vw, 28px);
+    border-top: 1px solid var(--page-line);
+  }
+
+  .decisions > div { min-width: 0; }
+
+  .decisions h2 {
+    font-family: var(--display);
+    font-size: clamp(28px, 3.5vw, 38px);
+    font-weight: 400;
+    letter-spacing: -.015em;
+    margin: 0 0 14px;
+  }
+
+  .decisions .under {
+    margin: 0;
+    color: var(--page-muted);
+    font-size: 14px;
+    line-height: 1.62;
+    max-width: 38ch;
+  }
+
+  .decisions ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 14px;
+  }
+
+  .decisions li {
+    display: grid;
+    grid-template-columns: 128px minmax(0, 1fr);
+    gap: 14px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--page-line);
+    font-size: 14px;
+    line-height: 1.55;
+  }
+
+  .decisions li:last-child { border-bottom: 0; padding-bottom: 0; }
+
+  .term { color: var(--page-muted); }
+
+  .foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 12px 24px;
+    margin-top: 44px;
+    padding-top: 16px;
+    border-top: 1px solid var(--page-line);
+    font-size: 12px;
+    color: var(--page-muted);
+  }
+
+  @media (max-width: 820px) {
+    .intro { grid-template-columns: 1fr; align-items: start; }
+    .notes { grid-template-columns: 1fr; }
+    .decisions { grid-template-columns: 1fr; }
+    .decisions li { grid-template-columns: 1fr; gap: 4px; }
+  }
+
+  @container (max-width: 640px) {
+    .hero-title { font-size: 6.6cqw; }
+    .stage[data-title="sans"] .hero-title { font-size: 5.8cqw; }
+    .hero-meta { font-size: clamp(8px, 1.7cqw, 13px); }
+    .rail-title, .clock { font-size: clamp(8px, 1.6cqw, 13px); }
+    .kicker { font-size: clamp(7px, 1.4cqw, 10px); }
+    .poster-name { font-size: clamp(7px, 1.6cqw, 15px); }
+    .poster-kind { display: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bg, .poster, .tile { transition: none !important; }
+  }
+</style>
+
+<div class="page">
+  <header class="intro">
+    <h1>Projector Home</h1>
+    <p class="lede">A home screen for the TCL projector, built around your Jellyfin library. One title holds the screen; one rail is what you were watching; the dock is what you actually open. The mockup is live: click into the screen and use the arrow keys.</p>
+  </header>
+
+  <section class="theatre" aria-label="Home screen mockup">
+    <div class="stage" id="stage" data-title="serif" data-accent="amber" tabindex="0" role="group" aria-label="Home screen mockup">
+      <div class="bg bg-a" id="bgA" style="--g1:#2E5A5E;--g2:#10292E;--g3:#071013"></div>
+      <div class="bg bg-b" id="bgB" style="--g1:#2E5A5E;--g2:#10292E;--g3:#071013"></div>
+      <div class="scrim scrim-left"></div>
+      <div class="scrim scrim-bottom"></div>
+      <div class="grain"></div>
+
+      <header class="stage-top">
+        <div class="brand" aria-label="Logo placeholder">
+          <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <circle cx="13.5" cy="16" r="8.2" stroke="currentColor" stroke-width="1.4"/>
+            <circle cx="13.5" cy="16" r="2.8" fill="currentColor"/>
+            <path d="M21.5 12.4 28.5 8.4M21.5 19.6 28.5 23.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="clock" id="clock">21:14</div>
+      </header>
+
+      <main class="stage-main">
+        <section class="hero" aria-live="polite">
+          <p class="kicker"><span id="kind">Film</span><span class="rule" aria-hidden="true"></span><span id="second">2016</span></p>
+          <h2 class="hero-title" id="title">Arrival</h2>
+          <p class="hero-meta"><span id="genre">Science fiction</span><span class="slash" aria-hidden="true">/</span><span id="left">1 h 52 min left</span></p>
+          <div class="progress" aria-hidden="true"><span class="bar"></span><i class="lamp"></i></div>
+        </section>
+
+        <section class="rail-wrap" aria-label="Continue watching">
+          <h3 class="rail-title">Continue watching</h3>
+          <div class="rail" id="rail">
+            <button class="poster is-focused" data-index="0" style="--pa:#1B3D42;--pb:#0A171B" aria-label="Arrival, film, 2016">
+              <span class="poster-initial" aria-hidden="true">A</span>
+              <span class="poster-copy"><span class="poster-name">Arrival</span><span class="poster-kind">Film</span></span>
+            </button>
+            <button class="poster" data-index="1" style="--pa:#2B3540;--pb:#0D1218" aria-label="Severance, series, S2E3">
+              <span class="poster-initial" aria-hidden="true">S</span>
+              <span class="poster-copy"><span class="poster-name">Severance</span><span class="poster-kind">Series</span></span>
+            </button>
+            <button class="poster" data-index="2" style="--pa:#5C241C;--pb:#170907" aria-label="The Bear, series, S2E7">
+              <span class="poster-initial" aria-hidden="true">T</span>
+              <span class="poster-copy"><span class="poster-name">The Bear</span><span class="poster-kind">Series</span></span>
+            </button>
+            <button class="poster" data-index="3" style="--pa:#7A4A24;--pb:#1A0E07" aria-label="Dune: Part Two, film, 2024">
+              <span class="poster-initial" aria-hidden="true">D</span>
+              <span class="poster-copy"><span class="poster-name">Dune: Part Two</span><span class="poster-kind">Film</span></span>
+            </button>
+            <button class="poster" data-index="4" style="--pa:#443A56;--pb:#100D18" aria-label="Past Lives, film, 2023">
+              <span class="poster-initial" aria-hidden="true">P</span>
+              <span class="poster-copy"><span class="poster-name">Past Lives</span><span class="poster-kind">Film</span></span>
+            </button>
+          </div>
+        </section>
+      </main>
+
+      <nav class="dock" id="dock" aria-label="Apps">
+        <button class="tile" data-action="Opens Wholphin, the Jellyfin player." title="Wholphin" aria-label="Wholphin">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 4.5 20 19H4Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+        </button>
+        <button class="tile" data-action="Opens Spotify." title="Spotify" aria-label="Spotify">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8.4" stroke="currentColor" stroke-width="1.5"/><path d="M7.7 9.4c3-.8 6.1-.5 8.6.8M8.2 12.4c2.4-.6 4.9-.3 6.9.8M8.7 15.2c1.8-.4 3.6-.2 5.1.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+        </button>
+        <button class="tile" data-action="Opens Twitch." title="Twitch" aria-label="Twitch">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5.5 4.5h13v9.4l-3.6 3.6h-3.1l-2.7 2.5v-2.5H5.5z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10.5 8.5v4M15 8.5v4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+        </button>
+        <button class="tile" data-action="Opens the browser." title="TV Browser" aria-label="TV Browser">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8.4" stroke="currentColor" stroke-width="1.5"/><path d="M3.8 12h16.4M12 3.6c2.2 2.3 3.3 5.2 3.3 8.4S14.2 18.1 12 20.4c-2.2-2.3-3.3-5.2-3.3-8.4S9.8 5.9 12 3.6Z" stroke="currentColor" stroke-width="1.3"/></svg>
+        </button>
+        <button class="tile" data-action="Opens Tailscale." title="Tailscale" aria-label="Tailscale">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="7" cy="7.5" r="2" stroke="currentColor" stroke-width="1.4"/><circle cx="17" cy="6.5" r="2" stroke="currentColor" stroke-width="1.4"/><circle cx="12" cy="16.5" r="2" stroke="currentColor" stroke-width="1.4"/><path d="M8.9 7.2 15.1 6.8M7.7 9.3l3.1 5.3M16.3 8.4l-3.1 6.1" stroke="currentColor" stroke-width="1.3"/></svg>
+        </button>
+        <span class="dock-sep" aria-hidden="true"></span>
+        <button class="tile" data-action="Opens the app grid." title="All apps" aria-label="All apps">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="6.5" cy="6.5" r="1.3"/><circle cx="12" cy="6.5" r="1.3"/><circle cx="17.5" cy="6.5" r="1.3"/><circle cx="6.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="17.5" cy="12" r="1.3"/><circle cx="6.5" cy="17.5" r="1.3"/><circle cx="12" cy="17.5" r="1.3"/><circle cx="17.5" cy="17.5" r="1.3"/></svg>
+        </button>
+        <button class="tile" data-action="Opens the projector settings." title="Settings" aria-label="Settings">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="2.2" fill="currentColor"/><circle cx="12" cy="12" r="4.9" stroke="currentColor" stroke-width="1.5"/><path d="M12 3.8v2.2M12 18v2.2M3.8 12h2.2M18 12h2.2M6.2 6.2l1.6 1.6M16.2 16.2l1.6 1.6M17.8 6.2l-1.6 1.6M7.8 16.2l-1.6 1.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+        </button>
+      </nav>
+    </div>
+
+    <div class="controls">
+      <div class="control-groups">
+        <div class="control" role="group" aria-label="Title typeface">
+          <span class="control-label">Titles</span>
+          <button class="seg is-on" data-title-choice="serif" aria-pressed="true">Cinematic</button>
+          <button class="seg" data-title-choice="sans" aria-pressed="false">Clean</button>
+        </div>
+        <div class="control" role="group" aria-label="Accent color">
+          <span class="control-label">Accent</span>
+          <button class="swatch is-on" data-accent-choice="amber" aria-pressed="true" style="--sw:#E7A94C"><i aria-hidden="true"></i>Amber</button>
+          <button class="swatch" data-accent-choice="ice" aria-pressed="false" style="--sw:#BFD8E6"><i aria-hidden="true"></i>Ice</button>
+        </div>
+      </div>
+      <p class="hint">Click a title, then use ← →. ↓ drops to the dock.</p>
+    </div>
+    <p class="action" id="action" aria-live="polite">Select a title or an app to see the action.</p>
+  </section>
+
+  <section class="notes" aria-label="The direction">
+    <div>
+      <h2>One title holds the screen</h2>
+      <p>The focused film supplies the backdrop, the title, the year, the genre and the time left. Nothing else competes for the eye.</p>
+    </div>
+    <div>
+      <h2>The rail is the habit</h2>
+      <p>Continue watching is the first thing you touch, so it gets the width and the focus. More rows can come later; this screen is built around resuming.</p>
+    </div>
+    <div>
+      <h2>The dock is the only glass</h2>
+      <p>The dock is the one translucent surface. The accent shows up in the focus ring, the progress lamp and the active app; the rest stays quiet.</p>
+    </div>
+  </section>
+
+  <section class="decisions" aria-label="Open decisions">
+    <div>
+      <h2>Open decisions</h2>
+      <p class="under">The build waits on these. The mockup is using a placeholder mark and sample titles.</p>
+    </div>
+    <ul>
+      <li><span class="term">Logo</span><span>The lens mark at top left is a placeholder. Send an SVG or a high-resolution PNG of your logo.</span></li>
+      <li><span class="term">Title face</span><span>Cinematic sets film titles in Instrument Serif; Clean sets them in Manrope. Toggle above.</span></li>
+      <li><span class="term">Accent</span><span>Amber is the projector bulb; Ice is cooler and closer to glass. Toggle above.</span></li>
+      <li><span class="term">Rows</span><span>One Continue watching row, or add Recently added, Movies and Shows behind it?</span></li>
+      <li><span class="term">Dock</span><span>Wholphin, Spotify, Twitch, browser, Tailscale, then All apps and Settings. Confirm or swap.</span></li>
+      <li><span class="term">Jellyfin</span><span>The API key is still needed to build against your real library.</span></li>
+    </ul>
+  </section>
+
+  <footer class="foot">
+    <span>Sample library: Arrival, Severance, The Bear, Dune: Part Two, Past Lives.</span>
+    <span>Native Android home app. Jellyfin API for the rail, Wholphin for playback. No root.</span>
+  </footer>
+</div>
+
+<script>
+  const items = [
+    { title: 'Arrival', kind: 'Film', second: '2016', genre: 'Science fiction', left: '1 h 52 min left', p: 34, g1: '#2E5A5E', g2: '#10292E', g3: '#071013', action: 'Arrival resumes at 34% in Wholphin.' },
+    { title: 'Severance', kind: 'Series', second: 'S2E3', genre: 'Drama', left: '41 min left', p: 56, g1: '#4A5563', g2: '#1A222B', g3: '#080B0F', action: 'Severance resumes at 56% in Wholphin.' },
+    { title: 'The Bear', kind: 'Series', second: 'S2E7', genre: 'Comedy drama', left: '22 min left', p: 74, g1: '#8A3A2E', g2: '#3A1512', g3: '#0D0706', action: 'The Bear resumes at 74% in Wholphin.' },
+    { title: 'Dune: Part Two', kind: 'Film', second: '2024', genre: 'Science fiction', left: '2 h 14 min left', p: 17, g1: '#B57A3C', g2: '#4A2E17', g3: '#120B06', action: 'Dune: Part Two resumes at 17% in Wholphin.' },
+    { title: 'Past Lives', kind: 'Film', second: '2023', genre: 'Romance', left: '1 h 39 min left', p: 62, g1: '#6C5B7B', g2: '#2A2438', g3: '#0B0910', action: 'Past Lives resumes at 62% in Wholphin.' }
+  ];
+
+  const stage = document.getElementById('stage');
+  const cards = Array.from(stage.querySelectorAll('.poster'));
+  const tiles = Array.from(stage.querySelectorAll('.tile'));
+  const bgs = [document.getElementById('bgA'), document.getElementById('bgB')];
+  const action = document.getElementById('action');
+  let selected = 0;
+  let bgTop = 0;
+
+  function paintBg(layer, item) {
+    layer.style.setProperty('--g1', item.g1);
+    layer.style.setProperty('--g2', item.g2);
+    layer.style.setProperty('--g3', item.g3);
+  }
+
+  function setBackdrop(item) {
+    const next = bgs[1 - bgTop];
+    paintBg(next, item);
+    void next.offsetWidth;
+    next.style.opacity = '1';
+    bgs[bgTop].style.opacity = '0';
+    bgTop = 1 - bgTop;
+  }
+
+  function select(index, announce) {
+    selected = index;
+    const item = items[index];
+    document.getElementById('kind').textContent = item.kind;
+    document.getElementById('second').textContent = item.second;
+    document.getElementById('title').textContent = item.title;
+    document.getElementById('genre').textContent = item.genre;
+    document.getElementById('left').textContent = item.left;
+    document.querySelector('.progress').style.setProperty('--p', item.p + '%');
+    cards.forEach((card, i) => card.classList.toggle('is-focused', i === index));
+    setBackdrop(item);
+    if (announce) action.textContent = item.action;
+  }
+
+  cards.forEach((card, index) => {
+    card.addEventListener('focus', () => select(index, false));
+    card.addEventListener('click', () => select(index, true));
+  });
+
+  tiles.forEach((tile) => {
+    tile.addEventListener('click', () => {
+      if (tile.dataset.action) action.textContent = tile.dataset.action;
+    });
+  });
+
+  stage.addEventListener('keydown', (event) => {
+    const active = document.activeElement;
+    const onCard = cards.includes(active);
+    const onTile = tiles.includes(active);
+    const onStage = active === stage;
+
+    if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+      if (onTile) {
+        event.preventDefault();
+        const i = tiles.indexOf(active);
+        const d = event.key === 'ArrowRight' ? 1 : -1;
+        tiles[(i + d + tiles.length) % tiles.length].focus();
+      } else if (onCard || onStage) {
+        event.preventDefault();
+        const d = event.key === 'ArrowRight' ? 1 : -1;
+        cards[Math.max(0, Math.min(cards.length - 1, selected + d))].focus();
+      }
+    } else if (event.key === 'ArrowDown') {
+      if (onCard || onStage) {
+        event.preventDefault();
+        tiles[0].focus();
+      }
+    } else if (event.key === 'ArrowUp') {
+      if (onTile) {
+        event.preventDefault();
+        cards[selected].focus();
+      }
+    } else if (event.key === 'Enter' || event.key === ' ') {
+      if (onTile) {
+        event.preventDefault();
+        action.textContent = active.dataset.action || '';
+      } else if (onCard || onStage) {
+        event.preventDefault();
+        action.textContent = items[selected].action;
+      }
+    }
+  });
+
+  function choose(attribute, value) {
+    stage.dataset[attribute] = value;
+    const group = attribute === 'title' ? '[data-title-choice]' : '[data-accent-choice]';
+    document.querySelectorAll(group).forEach((button) => {
+      const on = button.dataset[attribute + 'Choice'] === value;
+      button.classList.toggle('is-on', on);
+      button.setAttribute('aria-pressed', String(on));
+    });
+  }
+
+  document.querySelectorAll('[data-title-choice]').forEach((button) => {
+    button.addEventListener('click', () => choose('title', button.dataset.titleChoice));
+  });
+
+  document.querySelectorAll('[data-accent-choice]').forEach((button) => {
+    button.addEventListener('click', () => choose('accent', button.dataset.accentChoice));
+  });
+
+  function tick() {
+    const now = new Date();
+    const h = String(now.getHours()).padStart(2, '0');
+    const m = String(now.getMinutes()).padStart(2, '0');
+    document.getElementById('clock').textContent = h + ':' + m;
+  }
+
+  tick();
+  setInterval(tick, 30000);
+</script>
