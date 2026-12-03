@@ -73,6 +73,8 @@ public class HomeActivity extends Activity {
     private LinearLayout scrollContent;
     private MovieSection movieSection;
     private SportsCarousel sportsCarousel;
+    private View lastAppFocus;
+    private int activeRail = -1;
     private LinearLayout rail;
     private AmbientView ambient;
     private final List<View> railRows = new ArrayList<>();
@@ -338,7 +340,15 @@ public class HomeActivity extends Activity {
     }
 
     private void setActiveRail(int index) {
-        if (movieSection != null) movieSection.setActive(index == 1);
+        if (index != activeRail) {
+            activeRail = index;
+            if (appWallContainer != null) {
+                appWallContainer.animate().cancel();
+                appWallContainer.animate().alpha(index == 0 ? 1f : 0f)
+                        .setDuration(180).start();
+            }
+            if (movieSection != null) movieSection.setActive(index == 1);
+        }
         for (int i = 0; i < railRows.size(); i++) {
             View row = railRows.get(i);
             TextView label = (TextView) ((LinearLayout) row).getChildAt(0);
@@ -554,7 +564,10 @@ public class HomeActivity extends Activity {
             ghost.animate().alpha(has ? .23f : .16f).setDuration(160).start();
             v.animate().scaleX(has ? 1.025f : 1f).scaleY(has ? 1.025f : 1f)
                     .translationY(has ? -dp(3) : 0).setDuration(160).start();
-            if (has) ambient.glow(app.glow);
+            if (has) {
+                lastAppFocus = v;
+                ambient.glow(app.glow);
+            }
         });
         return tile;
     }
@@ -723,6 +736,16 @@ public class HomeActivity extends Activity {
         } catch (Exception ignored) { }
     }
 
+    private void focusApps() {
+        setActiveRail(0);
+        scrollView.smoothScrollTo(0, 0);
+        if (lastAppFocus != null && lastAppFocus.isAttachedToWindow()) {
+            lastAppFocus.requestFocus();
+        } else {
+            focusFirstTile();
+        }
+    }
+
     private void focusFirstTile() {
         ViewGroup wall = (ViewGroup) appWallContainer.getChildAt(0);
         if (wall == null) return;
@@ -742,6 +765,10 @@ public class HomeActivity extends Activity {
     public boolean dispatchKeyEvent(KeyEvent event) {
         if (event.getAction() == KeyEvent.ACTION_DOWN) {
             int code = event.getKeyCode();
+            if (code == KeyEvent.KEYCODE_DPAD_UP && sectionOf(getCurrentFocus()) == 1) {
+                focusApps();
+                return true;
+            }
             if ((code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT)
                     && containHorizontalFocus(code)) {
                 return true;

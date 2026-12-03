@@ -10,6 +10,7 @@ import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
+import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.KeyEvent;
@@ -56,6 +57,7 @@ public class SportsCarousel extends LinearLayout {
     private HorizontalScrollView scroller;
     private LinearLayout track;
     private LinearLayout dotsRow;
+    private LinearLayout moreTrack;
     private boolean jumping;
     private int selectionGeneration;
 
@@ -68,6 +70,7 @@ public class SportsCarousel extends LinearLayout {
         loadInitialItems();
         addView(buildHeader());
         addView(buildScroller());
+        addView(buildMore());
         addView(buildDots());
         select(items.size());
         SportsFeed.refresh(context, this::applyFeed);
@@ -142,6 +145,7 @@ public class SportsCarousel extends LinearLayout {
         if (findFocus() != null) return;
         itemsFromFeed(feed, images);
         fillTrack();
+        fillMore();
         fillDots();
         select(items.size());
     }
@@ -150,17 +154,17 @@ public class SportsCarousel extends LinearLayout {
         LinearLayout head = new LinearLayout(getContext());
         head.setGravity(Gravity.BOTTOM);
         head.setOrientation(LinearLayout.HORIZONTAL);
-        head.setPadding(dp(40), 0, dp(40), dp(9));
+        head.setPadding(dp(40), 0, dp(40), dp(12));
         TextView t = new TextView(getContext());
         t.setText("Sports");
         t.setTextColor(BONE);
-        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20.2f);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f);
         t.setTypeface(Ui.font(getContext(), 600));
         t.setLetterSpacing(-.03f);
         TextView s = new TextView(getContext());
         s.setText("Highlights across sports");
         s.setTextColor(MUTED);
-        s.setTextSize(TypedValue.COMPLEX_UNIT_SP, 7.7f);
+        s.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f);
         s.setTypeface(Ui.font(getContext(), 400));
         head.addView(t, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -179,15 +183,125 @@ public class SportsCarousel extends LinearLayout {
         track.setOrientation(HORIZONTAL);
         track.setClipChildren(false);
         track.setClipToPadding(false);
-        track.setPadding(dp(0), dp(10), dp(0), dp(10));
+        track.setPadding(dp(0), dp(8), dp(0), dp(8));
         scroller.addView(track);
 
         fillTrack();
 
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(190));
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(230));
         scroller.setLayoutParams(slp);
         return scroller;
+    }
+
+    private View buildMore() {
+        LinearLayout section = new LinearLayout(getContext());
+        section.setOrientation(LinearLayout.VERTICAL);
+        section.setPadding(dp(40), dp(10), dp(40), 0);
+
+        LinearLayout head = new LinearLayout(getContext());
+        head.setOrientation(LinearLayout.HORIZONTAL);
+        head.setGravity(Gravity.BOTTOM);
+        TextView label = new TextView(getContext());
+        label.setText("More highlights");
+        label.setTextColor(BONE);
+        label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+        label.setTypeface(Ui.font(getContext(), 600));
+        head.addView(label, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView note = new TextView(getContext());
+        note.setText("Open in YouTube");
+        note.setTextColor(MUTED);
+        note.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9f);
+        note.setTypeface(Ui.font(getContext(), 500));
+        head.addView(note);
+        section.addView(head);
+
+        moreTrack = new LinearLayout(getContext());
+        moreTrack.setOrientation(LinearLayout.HORIZONTAL);
+        moreTrack.setClipChildren(false);
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tlp.topMargin = dp(8);
+        section.addView(moreTrack, tlp);
+        fillMore();
+        return section;
+    }
+
+    private void fillMore() {
+        if (moreTrack == null) return;
+        moreTrack.removeAllViews();
+        if (items.isEmpty()) return;
+        for (int i = 0; i < 3; i++) {
+            int index = (i * 3 + 2) % items.size();
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    0, dp(64), 1f);
+            if (i < 2) lp.rightMargin = dp(12);
+            moreTrack.addView(buildMoreCard(items.get(index)), lp);
+        }
+    }
+
+    private View buildMoreCard(Item item) {
+        LinearLayout card = new LinearLayout(getContext());
+        card.setOrientation(LinearLayout.HORIZONTAL);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setFocusable(true);
+        card.setClipToOutline(true);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0xFF0A0E13);
+        bg.setCornerRadius(dp(8));
+        card.setBackground(bg);
+        FocusBg ring = new FocusBg(0, getResources().getDisplayMetrics().density,
+                8f, false);
+        card.setForeground(ring);
+
+        View stripe = new View(getContext());
+        GradientDrawable sg = new GradientDrawable();
+        sg.setColor(item.glow);
+        sg.setCornerRadius(dp(2));
+        stripe.setBackground(sg);
+        LinearLayout.LayoutParams stlp = new LinearLayout.LayoutParams(dp(3), dp(34));
+        stlp.leftMargin = dp(10);
+        card.addView(stripe, stlp);
+
+        LinearLayout copy = new LinearLayout(getContext());
+        copy.setOrientation(LinearLayout.VERTICAL);
+        copy.setPadding(dp(10), 0, dp(10), 0);
+        TextView kicker = new TextView(getContext());
+        kicker.setText(item.kicker);
+        kicker.setTextColor(MUTED);
+        kicker.setTextSize(TypedValue.COMPLEX_UNIT_SP, 7.5f);
+        kicker.setTypeface(Ui.font(getContext(), 500));
+        kicker.setSingleLine(true);
+        kicker.setEllipsize(TextUtils.TruncateAt.END);
+        copy.addView(kicker);
+        TextView title = new TextView(getContext());
+        title.setText(item.title);
+        title.setTextColor(BONE);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
+        title.setTypeface(Ui.font(getContext(), 600));
+        title.setSingleLine(true);
+        title.setEllipsize(TextUtils.TruncateAt.END);
+        copy.addView(title);
+        card.addView(copy, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView watch = new TextView(getContext());
+        watch.setText("Watch");
+        watch.setTextColor(ACCENT);
+        watch.setTextSize(TypedValue.COMPLEX_UNIT_SP, 8f);
+        watch.setTypeface(Ui.font(getContext(), 700));
+        watch.setPadding(0, 0, dp(10), 0);
+        card.addView(watch);
+
+        card.setOnClickListener(v -> open(item.url));
+        card.setOnFocusChangeListener((v, has) -> {
+            ring.setFocused(has);
+            if (has && glow != null) glow.set(item.glow);
+            v.animate().scaleX(has ? 1.02f : 1f).scaleY(has ? 1.02f : 1f)
+                    .setDuration(120).start();
+        });
+        return card;
     }
 
     private void fillTrack() {
@@ -278,18 +392,18 @@ public class SportsCarousel extends LinearLayout {
         TextView kicker = new TextView(getContext());
         kicker.setText(item.kicker);
         kicker.setTextColor(0xB3EEF4F8);
-        kicker.setTextSize(TypedValue.COMPLEX_UNIT_SP, 6.5f);
+        kicker.setTextSize(TypedValue.COMPLEX_UNIT_SP, 7.5f);
         kicker.setTypeface(Ui.font(getContext(), 600));
         TextView title = new TextView(getContext());
         title.setText(item.title);
         title.setTextColor(BONE);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         title.setTypeface(Ui.font(getContext(), 600));
         title.setMaxLines(2);
         TextView play = new TextView(getContext());
         play.setText("Highlights");
         play.setTextColor(ACCENT);
-        play.setTextSize(TypedValue.COMPLEX_UNIT_SP, 6f);
+        play.setTextSize(TypedValue.COMPLEX_UNIT_SP, 7f);
         play.setTypeface(Ui.font(getContext(), 700));
         copy.addView(kicker);
         copy.addView(title);
@@ -302,7 +416,7 @@ public class SportsCarousel extends LinearLayout {
         TextView yt = new TextView(getContext());
         yt.setText("YouTube");
         yt.setTextColor(Color.WHITE);
-        yt.setTextSize(TypedValue.COMPLEX_UNIT_SP, 5f);
+        yt.setTextSize(TypedValue.COMPLEX_UNIT_SP, 5.5f);
         yt.setTypeface(Ui.font(getContext(), 700));
         GradientDrawable ybg = new GradientDrawable();
         ybg.setColor(0xFFFF0033);
@@ -317,7 +431,7 @@ public class SportsCarousel extends LinearLayout {
         card.addView(yt, ylp);
 
         card.setOnClickListener(v -> open(item.url));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(288), dp(162));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(320), dp(204));
         lp.rightMargin = dp(17);
         card.setLayoutParams(lp);
         card.setScaleX(0.88f);
