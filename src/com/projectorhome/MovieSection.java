@@ -155,6 +155,7 @@ public class MovieSection extends FrameLayout {
         bg.setColor(STAGE);
         bg.setCornerRadius(dp(12));
         hero.setBackground(bg);
+        hero.setClipToOutline(true);
 
         ImageView art = new ImageView(getContext());
         art.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -220,6 +221,7 @@ public class MovieSection extends FrameLayout {
         pbg.setColor(STAGE);
         pbg.setCornerRadius(dp(5));
         posterFrame.setBackground(pbg);
+        posterFrame.setClipToOutline(true);
         posterFrame.setPadding(dp(5), dp(5), dp(5), dp(5));
         ImageView poster = new ImageView(getContext());
         poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -252,6 +254,7 @@ public class MovieSection extends FrameLayout {
         bg.setColor(STAGE);
         bg.setCornerRadius(dp(10));
         card.setBackground(bg);
+        card.setClipToOutline(true);
 
         ImageView art = new ImageView(getContext());
         art.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -312,6 +315,7 @@ public class MovieSection extends FrameLayout {
         tbg.setColor(STAGE);
         tbg.setCornerRadius(dp(4));
         thumb.setBackground(tbg);
+        thumb.setClipToOutline(true);
         ImageView art = new ImageView(getContext());
         art.setScaleType(ImageView.ScaleType.CENTER_CROP);
         thumb.addView(art, match());
@@ -349,73 +353,70 @@ public class MovieSection extends FrameLayout {
         if (movies.isEmpty()) return;
         int count = Math.min(4, movies.size());
 
-        LinearLayout posters = new LinearLayout(getContext());
-        posters.setOrientation(LinearLayout.HORIZONTAL);
-        LinearLayout captions = new LinearLayout(getContext());
-        captions.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout row = new LinearLayout(getContext());
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setClipChildren(false);
 
         for (int i = 0; i < 4; i++) {
-            LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(0, dp(310), 1f);
-            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            if (i < 3) {
-                plp.rightMargin = dp(17);
-                clp.rightMargin = dp(17);
-            }
+            if (i < 3) lp.rightMargin = dp(17);
             if (i < count) {
-                Jellyfin.Movie movie = movies.get(i);
-                posters.addView(buildPoster(movie), plp);
-
-                LinearLayout col = new LinearLayout(getContext());
-                col.setOrientation(LinearLayout.VERTICAL);
-                TextView title = text(movie.title, 14f, BONE, 600);
-                title.setMaxLines(2);
-                TextView year = text(String.valueOf(movie.year), 9f, MUTED, 500);
-                year.setMaxLines(1);
-                col.addView(title);
-                LinearLayout.LayoutParams ylp = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                ylp.topMargin = dp(3);
-                col.addView(year, ylp);
-                captions.addView(col, clp);
+                row.addView(buildRecentCard(movies.get(i)), lp);
             } else {
-                posters.addView(new View(getContext()), plp);
-                captions.addView(new View(getContext()), clp);
+                row.addView(new View(getContext()), lp);
             }
         }
-
-        content.addView(posters);
-        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        clp.topMargin = dp(10);
-        content.addView(captions, clp);
+        content.addView(row);
     }
 
-    private View buildPoster(Jellyfin.Movie movie) {
-        FrameLayout card = new FrameLayout(getContext());
-        card.setFocusable(true);
-        card.setClipChildren(true);
+    /** The caption is part of the focusable card so scrolling reveals it with the poster. */
+    private View buildRecentCard(Jellyfin.Movie movie) {
+        LinearLayout col = new LinearLayout(getContext());
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setFocusable(true);
+        col.setClipChildren(false);
+        col.setPadding(0, 0, 0, dp(10));
+
+        FrameLayout poster = new FrameLayout(getContext());
+        poster.setClipChildren(true);
         FocusBg ring = new FocusBg(0, getResources().getDisplayMetrics().density,
                 7f, false);
-        card.setForeground(ring);
+        poster.setForeground(ring);
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(STAGE);
         bg.setCornerRadius(dp(7));
-        card.setBackground(bg);
+        poster.setBackground(bg);
+        poster.setClipToOutline(true);
 
         ImageView art = new ImageView(getContext());
         art.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        card.addView(art, match());
+        poster.addView(art, match());
         ImageLoader.get().load(movie.primaryUrl(450), art, 450);
+        col.addView(poster, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(310)));
 
-        card.setOnClickListener(v -> play(movie));
-        card.setOnFocusChangeListener((v, has) -> {
+        TextView title = text(movie.title, 14f, BONE, 600);
+        title.setMaxLines(2);
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tlp.topMargin = dp(10);
+        col.addView(title, tlp);
+        TextView year = text(String.valueOf(movie.year), 9f, MUTED, 500);
+        year.setMaxLines(1);
+        LinearLayout.LayoutParams ylp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        ylp.topMargin = dp(3);
+        col.addView(year, ylp);
+
+        col.setOnClickListener(v -> play(movie));
+        col.setOnFocusChangeListener((v, has) -> {
             ring.setFocused(has);
             if (has) setBackdrop(movie.backdropUrl());
-            v.animate().scaleX(has ? 1.03f : 1f).scaleY(has ? 1.03f : 1f)
+            poster.animate().scaleX(has ? 1.03f : 1f).scaleY(has ? 1.03f : 1f)
                     .setDuration(120).start();
         });
-        return card;
+        return col;
     }
 
     public void setBackdrop(String url) {

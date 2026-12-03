@@ -52,6 +52,9 @@ final class FocusBg extends Drawable {
         paint.setStyle(Paint.Style.STROKE);
         paint.setShader(null);
         if (focused) {
+            paint.setStrokeWidth(5f * density);
+            paint.setColor(0x66000000);
+            inset(canvas, b, 2.5f * density, r);
             paint.setStrokeWidth(6f * density);
             paint.setColor(0x2EBFD8E6);
             inset(canvas, b, 3f * density, r);

@@ -256,7 +256,7 @@ public class HomeActivity extends Activity {
         FrameLayout.LayoutParams rlp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.END | Gravity.CENTER_VERTICAL);
-        rlp.rightMargin = dp(20);
+        rlp.rightMargin = dp(4);
         root.addView(rail, rlp);
     }
 
