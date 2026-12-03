@@ -72,6 +72,7 @@ public class HomeActivity extends Activity {
     private ScrollView scrollView;
     private LinearLayout scrollContent;
     private MovieSection movieSection;
+    private SportsCarousel sportsCarousel;
     private LinearLayout rail;
     private AmbientView ambient;
     private final List<View> railRows = new ArrayList<>();
@@ -144,7 +145,7 @@ public class HomeActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         sections.add(movieSection);
 
-        SportsCarousel sportsCarousel = new SportsCarousel(this, ambient::glow);
+        sportsCarousel = new SportsCarousel(this, ambient::glow);
         scrollContent.addView(sportsCarousel, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         sections.add(sportsCarousel);
@@ -166,6 +167,7 @@ public class HomeActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(110)));
 
         buildRail();
+        setActiveRail(0);
 
         scrollView.setOnScrollChangeListener((v, sx, sy, osx, osy) -> updateRail());
         scrollView.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> updateRail());
@@ -336,6 +338,7 @@ public class HomeActivity extends Activity {
     }
 
     private void setActiveRail(int index) {
+        if (movieSection != null) movieSection.setActive(index == 1);
         for (int i = 0; i < railRows.size(); i++) {
             View row = railRows.get(i);
             TextView label = (TextView) ((LinearLayout) row).getChildAt(0);
@@ -812,6 +815,13 @@ public class HomeActivity extends Activity {
                 int localTop = rect.top - movie.getTop();
                 if (localTop >= 0 && localTop < movie.getHeight()) {
                     return movie.focusScrollTarget(rect) - getScrollY();
+                }
+            }
+            SportsCarousel sports = sportsCarousel;
+            if (sports != null) {
+                int localTop = rect.top - sports.getTop();
+                if (localTop >= 0 && localTop < sports.getHeight()) {
+                    return Math.max(0, sports.getTop() - dp(96)) - getScrollY();
                 }
             }
             return super.computeScrollDeltaToGetChildRectOnScreen(rect);

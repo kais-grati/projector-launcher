@@ -7,6 +7,8 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Rect;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -17,6 +19,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class MovieSection extends FrameLayout {
@@ -28,16 +31,28 @@ public class MovieSection extends FrameLayout {
     private static final int FOCUS_DURATION = 120;
     private static final int TOP_INSET = 96;
     private static final int RECENT_TOP_INSET = 132;
+    private static final long HERO_INTERVAL = 8000;
 
     private final ImageView backdropA, backdropB;
     private boolean topLayer;
     private String currentBackdrop = "";
     private final LinearLayout content;
     private View topRow;
+    private FrameLayout featureSlot;
+    private Jellyfin.Movie heroMovie;
+    private int heroIndex;
+    private boolean heroPaused;
+    private boolean active;
+    private final List<Jellyfin.Movie> heroMovies = new ArrayList<>();
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Runnable heroRotator = new Runnable() {
+        @Override public void run() { rotateHero(); }
+    };
 
     public MovieSection(Context context) {
         super(context);
         setClipChildren(true);
+        setAlpha(0f);
 
         backdropA = new ImageView(context);
         backdropA.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -72,6 +87,26 @@ public class MovieSection extends FrameLayout {
         Jellyfin.fetchFeed(this::applyFeed);
     }
 
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        handler.removeCallbacks(heroRotator);
+        handler.postDelayed(heroRotator, HERO_INTERVAL);
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        handler.removeCallbacks(heroRotator);
+        super.onDetachedFromWindow();
+    }
+
+    void setActive(boolean value) {
+        if (active == value) return;
+        active = value;
+        animate().cancel();
+        animate().alpha(value ? 1f : 0f).setDuration(value ? 220 : 140).start();
+    }
+
     /** Scroll target used by the home scroller to keep chrome and captions visible. */
     int focusScrollTarget(Rect rect) {
         int sectionTop = getTop() + content.getTop();
@@ -83,10 +118,24 @@ public class MovieSection extends FrameLayout {
     }
 
     private void buildAll(Jellyfin.Feed feed) {
+        heroMovies.clear();
+        addHeroMovie(feed.hero);
+        for (Jellyfin.Movie movie : feed.recent) addHeroMovie(movie);
+        if (heroIndex >= heroMovies.size()) heroIndex = 0;
+        heroMovie = heroMovies.isEmpty() ? feed.hero : heroMovies.get(heroIndex);
+
         addSectionHead("Movies", "Jellyfin / Kais / " + feed.total + " movies");
         int consumed = addTop(feed);
         addRecent(feed.recent, consumed);
-        setBackdrop(feed.hero.backdropUrl());
+        setBackdrop(heroMovie.backdropUrl());
+    }
+
+    private void addHeroMovie(Jellyfin.Movie movie) {
+        if (movie == null) return;
+        for (Jellyfin.Movie existing : heroMovies) {
+            if (existing.id.equals(movie.id)) return;
+        }
+        heroMovies.add(movie);
     }
 
     private void applyFeed(Jellyfin.Feed feed) {
@@ -132,10 +181,12 @@ public class MovieSection extends FrameLayout {
         row.setOrientation(LinearLayout.HORIZONTAL);
         topRow = row;
 
-        View feature = buildFeature(feed.hero);
+        featureSlot = new FrameLayout(getContext());
+        featureSlot.addView(buildFeature(heroMovie), new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(dp(498), dp(367));
         flp.rightMargin = dp(23);
-        row.addView(feature, flp);
+        row.addView(featureSlot, flp);
 
         LinearLayout side = new LinearLayout(getContext());
         side.setOrientation(LinearLayout.VERTICAL);
@@ -207,7 +258,7 @@ public class MovieSection extends FrameLayout {
         copy.setPadding(dp(27), 0, dp(27), dp(27));
         TextView kicker = text("Recently added / " + (movie.isEpisode ? "Series" : "Film"),
                 10.5f, 0xC7EEF4F8, 600);
-        TextView title = serifText(movie.heading(), 44f, BONE);
+        TextView title = text(movie.heading(), 42f, BONE, 600);
         title.setMaxLines(2);
         title.setIncludeFontPadding(false);
         title.setLineSpacing(0f, .95f);
@@ -273,12 +324,36 @@ public class MovieSection extends FrameLayout {
 
         wrap.setOnClickListener(v -> play(movie));
         wrap.setOnFocusChangeListener((v, has) -> {
+            heroPaused = has;
             ring.setFocused(has);
             if (has) setBackdrop(movie.backdropUrl());
             hero.animate().scaleX(has ? FOCUS_SCALE : 1f).scaleY(has ? FOCUS_SCALE : 1f)
                     .setDuration(FOCUS_DURATION).start();
         });
         return wrap;
+    }
+
+    private void rotateHero() {
+        if (active && !heroPaused && featureSlot != null && heroMovies.size() > 1) {
+            heroIndex = (heroIndex + 1) % heroMovies.size();
+            heroMovie = heroMovies.get(heroIndex);
+
+            View next = buildFeature(heroMovie);
+            next.setAlpha(0f);
+            featureSlot.addView(next, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            next.animate().alpha(1f).setDuration(350).start();
+
+            if (featureSlot.getChildCount() > 1) {
+                View old = featureSlot.getChildAt(0);
+                old.setFocusable(false);
+                old.animate().alpha(0f).setDuration(350).withEndAction(() -> {
+                    if (featureSlot != null) featureSlot.removeView(old);
+                }).start();
+            }
+            setBackdrop(heroMovie.backdropUrl());
+        }
+        handler.postDelayed(heroRotator, HERO_INTERVAL);
     }
 
     private View buildContinue(Jellyfin.Movie movie, boolean resume) {
@@ -600,16 +675,6 @@ public class MovieSection extends FrameLayout {
         t.setTextColor(color);
         t.setTypeface(Ui.font(getContext(), weight));
         t.setMaxLines(2);
-        t.setEllipsize(TextUtils.TruncateAt.END);
-        return t;
-    }
-
-    private TextView serifText(String s, float size, int color) {
-        TextView t = new TextView(getContext());
-        t.setText(s);
-        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, size);
-        t.setTextColor(color);
-        t.setTypeface(Ui.serif(getContext()));
         t.setEllipsize(TextUtils.TruncateAt.END);
         return t;
     }
