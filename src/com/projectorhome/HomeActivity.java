@@ -152,6 +152,12 @@ public class HomeActivity extends Activity {
         root.addView(topFade, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(106), Gravity.TOP));
 
+        View topScrim = new View(this);
+        topScrim.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{0xFF070A0E, 0xFF070A0E, 0x00070A0E}));
+        root.addView(topScrim, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(90), Gravity.TOP));
+
         topBar = buildTopBar();
         root.addView(topBar, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(110)));

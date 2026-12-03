@@ -115,7 +115,7 @@ public class MovieSection extends FrameLayout {
         row.setOrientation(LinearLayout.HORIZONTAL);
 
         View feature = buildFeature(feed.hero);
-        LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(dp(498), dp(347));
+        LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(dp(498), dp(367));
         flp.rightMargin = dp(23);
         row.addView(feature, flp);
 
@@ -146,7 +146,6 @@ public class MovieSection extends FrameLayout {
 
     private View buildFeature(Jellyfin.Movie movie) {
         FrameLayout hero = new FrameLayout(getContext());
-        hero.setFocusable(true);
         hero.setClipChildren(true);
         FocusBg ring = new FocusBg(0, getResources().getDisplayMetrics().density,
                 11.5f, false);
@@ -233,14 +232,21 @@ public class MovieSection extends FrameLayout {
         pflp.rightMargin = dp(23);
         hero.addView(posterFrame, pflp);
 
-        hero.setOnClickListener(v -> play(movie));
-        hero.setOnFocusChangeListener((v, has) -> {
+        FrameLayout wrap = new FrameLayout(getContext());
+        wrap.setFocusable(true);
+        wrap.setClipChildren(false);
+        wrap.setPadding(0, 0, 0, dp(20));
+        wrap.addView(hero, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(347), Gravity.TOP));
+
+        wrap.setOnClickListener(v -> play(movie));
+        wrap.setOnFocusChangeListener((v, has) -> {
             ring.setFocused(has);
             if (has) setBackdrop(movie.backdropUrl());
-            v.animate().scaleX(has ? 1.005f : 1f).scaleY(has ? 1.005f : 1f)
+            hero.animate().scaleX(has ? 1.005f : 1f).scaleY(has ? 1.005f : 1f)
                     .setDuration(130).start();
         });
-        return hero;
+        return wrap;
     }
 
     private View buildContinue(Jellyfin.Movie movie) {
@@ -324,7 +330,7 @@ public class MovieSection extends FrameLayout {
 
         LinearLayout copy = new LinearLayout(getContext());
         copy.setOrientation(LinearLayout.VERTICAL);
-        copy.setPadding(dp(12), 0, 0, 0);
+        copy.setPadding(dp(12), 0, dp(10), 0);
         TextView title = text(movie.title, 12.5f, BONE, 600);
         title.setMaxLines(2);
         TextView year = text(String.valueOf(movie.year), 8.5f, MUTED, 500);
