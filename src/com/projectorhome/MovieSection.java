@@ -60,15 +60,23 @@ public class MovieSection extends FrameLayout {
         addView(content, new LayoutParams(LayoutParams.MATCH_PARENT,
                 LayoutParams.WRAP_CONTENT, Gravity.TOP));
 
-        buildAll();
-        setBackdrop(Jellyfin.hero().backdropUrl());
+        buildAll(Jellyfin.defaultFeed());
+        Jellyfin.fetchFeed(this::applyFeed);
     }
 
-    private void buildAll() {
-        addSectionHead("Movies", "Jellyfin / Kais / " + Jellyfin.MOVIE_COUNT + " movies");
-        addHero(Jellyfin.hero());
-        addContinue(Jellyfin.resume());
-        addRecent(Jellyfin.recent());
+    private void buildAll(Jellyfin.Feed feed) {
+        addSectionHead("Movies", "Jellyfin / Kais / " + feed.total + " movies");
+        addHero(feed.hero);
+        if (feed.resume != null) addContinue(feed.resume);
+        addRecent(feed.recent);
+        setBackdrop(feed.hero.backdropUrl());
+    }
+
+    private void applyFeed(Jellyfin.Feed feed) {
+        if (feed == null || feed.hero == null) return;
+        if (findFocus() != null) return;
+        content.removeAllViews();
+        buildAll(feed);
     }
 
     private void addSectionHead(String title, String sub) {
@@ -187,8 +195,10 @@ public class MovieSection extends FrameLayout {
     }
 
     private void addContinue(Jellyfin.Movie movie) {
-        addRowHead("Continue watching",
-                movie.series + " / S" + movie.season + "E" + movie.episode);
+        String note = movie.isEpisode
+                ? movie.series + " / S" + movie.season + "E" + movie.episode
+                : (movie.year > 0 ? String.valueOf(movie.year) : "Film");
+        addRowHead("Continue watching", note);
 
         FrameLayout card = new FrameLayout(getContext());
         card.setFocusable(true);
@@ -204,7 +214,8 @@ public class MovieSection extends FrameLayout {
         ImageView art = new ImageView(getContext());
         art.setScaleType(ImageView.ScaleType.CENTER_CROP);
         card.addView(art, match());
-        ImageLoader.get().load(movie.primaryUrl(650), art, 650);
+        ImageLoader.get().load(movie.isEpisode ? movie.primaryUrl(650) : movie.backdropUrl(),
+                art, 650);
 
         View shade = new View(getContext());
         shade.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,
@@ -216,8 +227,7 @@ public class MovieSection extends FrameLayout {
         copy.setPadding(dp(12), dp(10), dp(10), dp(12));
         copy.setGravity(Gravity.BOTTOM);
         TextView title = text(movie.title, 9.6f, BONE, 600);
-        TextView meta = text(movie.series + " / S" + movie.season + "E" + movie.episode
-                + " / " + Math.round(movie.progress() * 100) + "% watched",
+        TextView meta = text(note + " / " + Math.round(movie.progress() * 100) + "% watched",
                 5.8f, 0xA6EEF4F8, 400);
         copy.addView(title);
         copy.addView(meta);
