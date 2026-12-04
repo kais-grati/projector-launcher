@@ -16,13 +16,19 @@ import java.util.ArrayList;
 import java.util.List;
 
 public final class Jellyfin {
-    static final String BASE = "http://127.0.0.1:8096";
+    static final String BASE = normalize(Secrets.JELLYFIN_URL);
     static final String AUTH = "MediaBrowser Token=\"" + Secrets.JELLYFIN_TOKEN + "\"";
-    static final String USER = "00000000000000000000000000000000";
-    static final String MOVIE_LIBRARY = "00000000000000000000000000000001";
+    static final String USER = Secrets.JELLYFIN_USER;
+    static final String MOVIE_LIBRARY = Secrets.JELLYFIN_LIBRARY;
     static final int MOVIE_COUNT = 11;
 
     private Jellyfin() { }
+
+    private static String normalize(String url) {
+        String value = url == null ? "" : url.trim();
+        while (value.endsWith("/")) value = value.substring(0, value.length() - 1);
+        return value;
+    }
 
     public static final class Movie {
         public final String id;

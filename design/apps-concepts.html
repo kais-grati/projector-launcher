@@ -1,0 +1,530 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Projector Home — App Wall Concepts</title>
+<style>
+  @font-face { font-family: "Manrope"; src: url("../assets/fonts/manrope_400.ttf"); font-weight: 400; font-display: block; }
+  @font-face { font-family: "Manrope"; src: url("../assets/fonts/manrope_500.ttf"); font-weight: 500; font-display: block; }
+  @font-face { font-family: "Manrope"; src: url("../assets/fonts/manrope_600.ttf"); font-weight: 600; font-display: block; }
+  @font-face { font-family: "Manrope"; src: url("../assets/fonts/manrope_700.ttf"); font-weight: 700; font-display: block; }
+  @font-face { font-family: "Instrument Serif"; src: url("../assets/fonts/instrumentserif.ttf"); font-weight: 400; font-display: block; }
+
+  :root {
+    --ink: #07080a;
+    --bone: #f2efe7;
+    --muted: #8a949b;
+    --line: rgba(242, 239, 231, .13);
+    --ui: "Manrope", sans-serif;
+    --serif: "Instrument Serif", Georgia, serif;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #141414; }
+  body { padding: 0; }
+  .stage {
+    position: relative;
+    width: 1920px;
+    height: 1080px;
+    margin: 0 auto;
+    overflow: hidden;
+    background: #07080a;
+    color: var(--bone);
+    font-family: var(--ui);
+    isolation: isolate;
+  }
+  .stage:last-child { margin-bottom: 0; }
+
+  /* Common chrome ------------------------------------------------------- */
+  .chrome { position: absolute; inset: 0; z-index: 50; pointer-events: none; }
+  .lens { position: absolute; left: 80px; top: 58px; }
+  .clock { position: absolute; right: 200px; top: 48px; text-align: right; }
+  .clock .time { font-size: 50px; line-height: 1; font-weight: 500; letter-spacing: .01em; }
+  .clock .date { margin-top: 10px; color: var(--muted); font-size: 16px; font-weight: 400; }
+  .gear { position: absolute; right: 80px; top: 58px; opacity: .9; }
+  .rail {
+    position: absolute; right: 24px; top: 50%; transform: translateY(-50%);
+    display: flex; flex-direction: column; gap: 26px; align-items: flex-end;
+  }
+  .rail .item { display: flex; align-items: center; gap: 9px; color: var(--muted); font-size: 12px; font-weight: 500; }
+  .rail .item.active { color: var(--bone); }
+  .rail .dot { width: 7px; height: 7px; border-radius: 50%; background: rgba(242,239,231,.35); }
+  .rail .item.active .dot { background: #bfd8e6; }
+
+  .glyph { display: block; color: currentColor; }
+  .prime-icon { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 4px; }
+
+  /* 01 — Light Table ---------------------------------------------------- */
+  .lt {
+    background:
+      radial-gradient(1100px 700px at 15% 16%, rgba(224,164,94,.10), transparent 62%),
+      radial-gradient(900px 680px at 85% 18%, rgba(83,139,161,.13), transparent 65%),
+      #060709;
+  }
+  .lt::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(180deg, rgba(255,255,255,.035), transparent 18%, transparent 82%, rgba(0,0,0,.28));
+  }
+  .lt-preview {
+    position: absolute; left: 80px; top: 218px; width: 1080px; height: 530px;
+    border: 1px solid rgba(242,239,231,.17);
+    background:
+      radial-gradient(620px 420px at 28% 44%, rgba(224,164,94,.16), transparent 70%),
+      linear-gradient(135deg, #15120e 0%, #0c0f12 56%, #0b1115 100%);
+    overflow: hidden;
+  }
+  .lt-preview::before {
+    content: ""; position: absolute; inset: 16px; border: 1px solid rgba(242,239,231,.06);
+  }
+  .lt-reticle {
+    position: absolute; left: 105px; top: 78px; width: 300px; height: 300px;
+    border: 1px solid rgba(224,164,94,.30); border-radius: 50%;
+  }
+  .lt-reticle::before, .lt-reticle::after {
+    content: ""; position: absolute; background: rgba(224,164,94,.30);
+  }
+  .lt-reticle::before { left: 50%; top: -14px; bottom: -14px; width: 1px; }
+  .lt-reticle::after { top: 50%; left: -14px; right: -14px; height: 1px; }
+  .lt-mark { position: absolute; left: 175px; top: 150px; width: 160px; height: 160px; color: #e4ecf2; }
+  .lt-copy { position: absolute; left: 80px; bottom: 60px; }
+  .lt-copy .name { font-family: var(--serif); font-size: 112px; line-height: .82; letter-spacing: -.025em; }
+  .lt-copy .role { margin-top: 18px; color: #c3c9c9; font-size: 17px; letter-spacing: .01em; }
+  .lt-copy .rule { width: 310px; height: 1px; margin-top: 24px; background: rgba(224,164,94,.55); }
+  .lt-note { position: absolute; right: 38px; top: 30px; color: #9a8d7a; font-size: 12px; letter-spacing: .08em; }
+  .lt-strip {
+    position: absolute; left: 80px; top: 804px; width: 1760px; height: 168px;
+    display: flex; gap: 16px;
+  }
+  .lt-frame {
+    position: relative; width: 276px; height: 168px; padding: 26px 18px 16px;
+    border: 1px solid rgba(242,239,231,.13);
+    background: #0b0d10;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .lt-frame::before, .lt-frame::after {
+    content: ""; position: absolute; left: 8px; right: 8px; height: 7px; opacity: .55;
+    background: repeating-linear-gradient(90deg, transparent 0 12px, rgba(242,239,231,.22) 12px 20px);
+  }
+  .lt-frame::before { top: 5px; }
+  .lt-frame::after { bottom: 5px; }
+  .lt-frame .no { position: absolute; top: 20px; right: 16px; color: #6e7578; font-size: 10px; letter-spacing: .08em; }
+  .lt-frame .mark { width: 34px; height: 34px; color: #78858c; }
+  .lt-frame .label { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .lt-frame .label .app { font-size: 14px; font-weight: 600; color: #aeb6b9; letter-spacing: -.01em; }
+  .lt-frame .label .type { color: #697479; font-size: 9px; white-space: nowrap; }
+  .lt-frame.selected {
+    background: linear-gradient(180deg, rgba(224,164,94,.13), rgba(224,164,94,.04));
+    border-color: rgba(224,164,94,.85);
+    transform: translateY(-8px);
+    box-shadow: 0 22px 50px -28px rgba(224,164,94,.55);
+  }
+  .lt-frame.selected .mark, .lt-frame.selected .label .app { color: var(--bone); }
+  .lt-frame.selected .label .type { color: #d0b183; }
+  .lt-frame.selected .no { color: #d0b183; }
+  .lt-frame.prime .mark { border-radius: 4px; overflow: hidden; }
+  .lt-status {
+    position: absolute; left: 80px; right: 80px; bottom: 34px;
+    display: flex; align-items: center; gap: 34px;
+    color: #778186; font-size: 10px; letter-spacing: .06em;
+  }
+  .lt-status .s-label { color: #aab1b3; font-weight: 600; margin-right: 8px; }
+  .lt-status .s-item { display: flex; align-items: center; gap: 10px; }
+  .lt-status .meter { width: 82px; height: 2px; background: rgba(242,239,231,.15); }
+  .lt-status .meter i { display: block; height: 100%; background: #d0a169; }
+  .lt-status .spacer { flex: 1; }
+  .lt-status .live { color: #d0a169; }
+
+  /* 02 — Broadcast Rack ------------------------------------------------- */
+  .br {
+    background:
+      radial-gradient(1100px 800px at 78% 38%, rgba(255,77,61,.075), transparent 66%),
+      linear-gradient(180deg, #0c0e10, #090a0c 55%, #08090a);
+  }
+  .br::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(90deg, transparent 52%, rgba(255,255,255,.025) 52.1%, transparent 52.2%);
+  }
+  .br-head {
+    position: absolute; left: 80px; top: 214px; display: flex; align-items: baseline; gap: 18px;
+  }
+  .br-head .title { font-family: var(--serif); font-size: 52px; line-height: .8; }
+  .br-head .sub { color: var(--muted); font-size: 13px; }
+  .br-rack {
+    position: absolute; left: 80px; top: 306px; width: 1010px;
+    border-top: 1px solid var(--line);
+  }
+  .br-row {
+    height: 112px; display: flex; align-items: center; gap: 22px;
+    padding: 0 22px 0 0;
+    border-bottom: 1px solid var(--line);
+    color: #9da6a9;
+  }
+  .br-row .ch {
+    width: 70px; font-family: var(--serif); font-size: 46px; line-height: 1; color: #5f696d;
+    text-align: center; flex: none;
+  }
+  .br-row .mark { width: 52px; height: 52px; color: #7d898d; flex: none; }
+  .br-row .copy { min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+  .br-row .name { font-size: 30px; line-height: 1.1; font-weight: 600; color: #d7dbd9; letter-spacing: -.02em; }
+  .br-row .role { font-size: 12px; color: #6d787c; }
+  .br-row .state { margin-left: auto; font-size: 10px; color: #687377; letter-spacing: .06em; }
+  .br-row.active {
+    background: #ede8de; color: #0b0c0d; padding-left: 18px;
+    box-shadow: inset 6px 0 0 #ff4d3d;
+  }
+  .br-row.active .ch { color: #0b0c0d; }
+  .br-row.active .mark { color: #0b0c0d; }
+  .br-row.active .name { color: #0b0c0d; }
+  .br-row.active .role { color: #596166; }
+  .br-row.active .state { color: #b14337; }
+  .br-monitor {
+    position: absolute; right: 80px; top: 306px; width: 680px; height: 674px;
+    border: 1px solid rgba(242,239,231,.17);
+    background: #101214;
+    padding: 22px;
+  }
+  .br-monitor::before {
+    content: ""; position: absolute; left: 10px; right: 10px; top: 10px; bottom: 10px;
+    border: 1px solid rgba(242,239,231,.055); pointer-events: none;
+  }
+  .br-monitor-top { display: flex; align-items: center; gap: 9px; color: #f08a7e; font-size: 11px; letter-spacing: .05em; }
+  .br-monitor-top .tally { width: 7px; height: 7px; border-radius: 50%; background: #ff4d3d; box-shadow: 0 0 14px rgba(255,77,61,.8); }
+  .br-screen {
+    position: absolute; left: 22px; right: 22px; top: 54px; height: 392px;
+    background:
+      radial-gradient(420px 300px at 26% 40%, rgba(46,111,168,.42), transparent 72%),
+      linear-gradient(140deg, #12181a 0%, #0b0e11 72%);
+    overflow: hidden;
+  }
+  .br-screen .mark { position: absolute; left: 58px; top: 86px; width: 190px; height: 190px; color: #c9dbe3; }
+  .br-screen .copy { position: absolute; left: 58px; bottom: 38px; right: 38px; }
+  .br-screen .name { font-family: var(--serif); font-size: 70px; line-height: .82; color: var(--bone); }
+  .br-screen .role { margin-top: 12px; color: #a4b0b4; font-size: 13px; }
+  .br-signal {
+    position: absolute; left: 22px; right: 22px; bottom: 22px; height: 150px;
+    border-top: 1px solid rgba(242,239,231,.12); padding-top: 16px;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .br-sig-row { display: flex; align-items: center; gap: 14px; color: #758085; font-size: 10px; letter-spacing: .05em; }
+  .br-sig-row .label { width: 74px; color: #a6adae; font-weight: 600; }
+  .br-sig-row .value { width: 88px; color: #c8cdcb; }
+  .br-sig-row .meter { flex: 1; height: 2px; background: rgba(242,239,231,.14); }
+  .br-sig-row .meter i { display: block; height: 100%; background: #ff4d3d; opacity: .9; }
+  .br-foot {
+    position: absolute; left: 80px; top: 1008px; right: 80px;
+    display: flex; align-items: center; gap: 16px;
+    color: #5d686c; font-size: 10px; letter-spacing: .05em;
+  }
+  .br-foot .rule { flex: 1; height: 1px; background: rgba(242,239,231,.10); }
+
+  /* 03 — Type Index ----------------------------------------------------- */
+  .ti {
+    background:
+      radial-gradient(900px 720px at 82% 46%, rgba(46,111,168,.12), transparent 68%),
+      #07080a;
+  }
+  .ti-index { position: absolute; left: 80px; top: 230px; width: 1120px; }
+  .ti-row {
+    height: 118px; display: flex; align-items: center; gap: 28px;
+    border-bottom: 1px solid rgba(242,239,231,.12);
+    color: #4f5b62;
+  }
+  .ti-row .mark { width: 38px; height: 38px; flex: none; color: #5f6a70; }
+  .ti-row .name { font-size: 58px; line-height: 1; font-weight: 600; letter-spacing: -.045em; }
+  .ti-row .role { margin-left: auto; font-size: 12px; color: #59656b; letter-spacing: .01em; }
+  .ti-row.active { color: var(--bone); border-bottom-color: rgba(242,239,231,.35); }
+  .ti-row.active .mark { color: #cfe0e8; }
+  .ti-row.active .name { color: var(--bone); }
+  .ti-row.active .role { color: #aab6bb; }
+  .ti-row.active .mark, .ti-row.active .name { transform: translateX(10px); }
+  .ti-row.active::after {
+    content: ""; position: absolute; /* intentionally no fixed position; replaced below */
+  }
+  .ti-index { position: absolute; }
+  .ti-row { position: relative; }
+  .ti-row.active::before {
+    content: ""; position: absolute; left: -22px; top: 18px; bottom: 18px; width: 4px;
+    background: #8fb9c9;
+  }
+  .ti-plate {
+    position: absolute; right: 80px; top: 230px; width: 560px; height: 720px;
+    background: linear-gradient(160deg, #3f83b5 0%, #2e6fa8 62%, #245479 100%);
+    border: 1px solid rgba(242,239,231,.20);
+    overflow: hidden;
+  }
+  .ti-plate::before {
+    content: ""; position: absolute; left: 28px; right: 28px; top: 28px; bottom: 28px;
+    border: 1px solid rgba(242,239,231,.16);
+  }
+  .ti-plate .mark {
+    position: absolute; left: 50%; top: 118px; width: 260px; height: 260px;
+    transform: translateX(-50%);
+    color: #eaf1f3;
+  }
+  .ti-plate .plate-caption {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 214px;
+    background: rgba(7,9,11,.86); padding: 30px 34px;
+  }
+  .ti-plate .plate-name { font-family: var(--serif); font-size: 46px; line-height: .85; }
+  .ti-plate .plate-role { margin-top: 10px; color: #aebcc2; font-size: 12px; }
+  .ti-plate .plate-stats { display: flex; gap: 22px; margin-top: 22px; color: #75868d; font-size: 9px; letter-spacing: .05em; }
+  .ti-plate .plate-stats .meter { width: 54px; height: 2px; margin-top: 4px; background: rgba(242,239,231,.16); }
+  .ti-plate .plate-stats .meter i { display: block; height: 100%; background: #cfdee4; }
+  .ti-foot {
+    position: absolute; left: 80px; right: 80px; bottom: 34px;
+    display: flex; align-items: center; gap: 16px; color: #5a666c; font-size: 10px; letter-spacing: .05em;
+  }
+  .ti-foot .rule { flex: 1; height: 1px; background: rgba(242,239,231,.10); }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g id="g-wholphin" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 4.5 20 19H4Z"/>
+    </g>
+    <g id="g-youtube" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3.5" y="5.5" width="17" height="13" rx="3.5"/>
+      <path d="M10.2 9.2 15.5 12l-5.3 2.8Z" fill="currentColor" stroke="none"/>
+    </g>
+    <g id="g-spotify" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="8.4"/>
+      <path d="M7.7 9.4c3-.8 6.1-.5 8.6.8M8.2 12.4c2.4-.6 4.9-.3 6.9.8M8.7 15.2c1.8-.4 3.6-.2 5.1.6" stroke-width="1.4"/>
+    </g>
+    <g id="g-twitch" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M5.5 4.5h13v9.4l-3.6 3.6h-3.1L9.1 20v-2.5H5.5Z"/>
+      <path d="M10.5 8.5v4M15 8.5v4" stroke-width="1.4"/>
+    </g>
+    <g id="g-grid" fill="currentColor">
+      <circle cx="6.5" cy="6.5" r="1.35"/><circle cx="12" cy="6.5" r="1.35"/><circle cx="17.5" cy="6.5" r="1.35"/>
+      <circle cx="6.5" cy="12" r="1.35"/><circle cx="12" cy="12" r="1.35"/><circle cx="17.5" cy="12" r="1.35"/>
+      <circle cx="6.5" cy="17.5" r="1.35"/><circle cx="12" cy="17.5" r="1.35"/><circle cx="17.5" cy="17.5" r="1.35"/>
+    </g>
+  </defs>
+</svg>
+
+<!-- 01 — Light Table -->
+<section class="stage lt">
+  <div class="lt-preview">
+    <div class="lt-reticle"></div>
+    <div class="lt-mark"><svg class="glyph" width="160" height="160" viewBox="0 0 24 24"><use href="#g-wholphin"/></svg></div>
+    <div class="lt-note">01 / WHOLPHIN</div>
+    <div class="lt-copy">
+      <div class="name">Wholphin</div>
+      <div class="role">Jellyfin player</div>
+      <div class="rule"></div>
+    </div>
+  </div>
+
+  <div class="lt-strip">
+    <div class="lt-frame selected">
+      <div class="no">01</div>
+      <div class="mark"><svg class="glyph" width="34" height="34" viewBox="0 0 24 24"><use href="#g-wholphin"/></svg></div>
+      <div class="label"><div class="app">Wholphin</div><div class="type">Jellyfin</div></div>
+    </div>
+    <div class="lt-frame">
+      <div class="no">02</div>
+      <div class="mark"><svg class="glyph" width="34" height="34" viewBox="0 0 24 24"><use href="#g-youtube"/></svg></div>
+      <div class="label"><div class="app">YouTube</div><div class="type">Videos</div></div>
+    </div>
+    <div class="lt-frame">
+      <div class="no">03</div>
+      <div class="mark"><svg class="glyph" width="34" height="34" viewBox="0 0 24 24"><use href="#g-spotify"/></svg></div>
+      <div class="label"><div class="app">Spotify</div><div class="type">Music</div></div>
+    </div>
+    <div class="lt-frame">
+      <div class="no">04</div>
+      <div class="mark"><svg class="glyph" width="34" height="34" viewBox="0 0 24 24"><use href="#g-twitch"/></svg></div>
+      <div class="label"><div class="app">Twitch</div><div class="type">Live</div></div>
+    </div>
+    <div class="lt-frame prime">
+      <div class="no">05</div>
+      <div class="mark"><img class="prime-icon" src="prime-icon.png" alt=""></div>
+      <div class="label"><div class="app">Prime Video</div><div class="type">Films</div></div>
+    </div>
+    <div class="lt-frame">
+      <div class="no">06</div>
+      <div class="mark"><svg class="glyph" width="34" height="34" viewBox="0 0 24 24"><use href="#g-grid"/></svg></div>
+      <div class="label"><div class="app">All apps</div><div class="type">Library</div></div>
+    </div>
+  </div>
+
+  <div class="lt-status">
+    <div class="s-item"><span class="s-label">System</span> 1.45 GHz</div>
+    <div class="s-item">CPU <div class="meter"><i style="width:68%"></i></div></div>
+    <div class="s-item">MEM <div class="meter"><i style="width:64%"></i></div></div>
+    <div class="s-item">SWAP <div class="meter"><i style="width:40%"></i></div></div>
+    <div class="spacer"></div>
+    <div class="live">On this screen</div>
+  </div>
+
+  <div class="chrome">
+    <div class="lens">
+      <svg width="52" height="52" viewBox="0 0 52 52" fill="none" stroke="#f2efe7" stroke-width="2.3" stroke-linecap="round">
+        <circle cx="22" cy="26" r="13"/><circle cx="22" cy="26" r="4" fill="#f2efe7" stroke="none"/>
+        <path d="M35 20 49 14M35 32 49 38"/>
+      </svg>
+    </div>
+    <div class="clock"><div class="time">03:14</div><div class="date">Friday, December 4</div></div>
+    <div class="gear">
+      <svg width="56" height="56" viewBox="0 0 56 56" fill="none" stroke="#f2efe7" stroke-width="2">
+        <circle cx="28" cy="28" r="12"/><circle cx="28" cy="28" r="4" fill="#f2efe7" stroke="none"/>
+        <path d="M28 8v6M28 42v6M8 28h6M42 28h6M14 14l4.5 4.5M37.5 37.5 42 42M42 14l-4.5 4.5M18.5 37.5 14 42"/>
+      </svg>
+    </div>
+    <div class="rail">
+      <div class="item active"><span>Apps</span><span class="dot"></span></div>
+      <div class="item"><span>Movies</span><span class="dot"></span></div>
+      <div class="item"><span>Sports</span><span class="dot"></span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 02 — Broadcast Rack -->
+<section class="stage br">
+  <div class="br-head"><div class="title">Apps</div><div class="sub">A quieter rack for the things you use most.</div></div>
+  <div class="br-rack">
+    <div class="br-row active">
+      <div class="ch">01</div>
+      <div class="mark"><svg class="glyph" width="52" height="52" viewBox="0 0 24 24"><use href="#g-wholphin"/></svg></div>
+      <div class="copy"><div class="name">Wholphin</div><div class="role">Jellyfin player</div></div>
+      <div class="state">Ready</div>
+    </div>
+    <div class="br-row">
+      <div class="ch">02</div>
+      <div class="mark"><svg class="glyph" width="52" height="52" viewBox="0 0 24 24"><use href="#g-youtube"/></svg></div>
+      <div class="copy"><div class="name">YouTube</div><div class="role">Videos</div></div>
+      <div class="state">Stream</div>
+    </div>
+    <div class="br-row">
+      <div class="ch">03</div>
+      <div class="mark"><svg class="glyph" width="52" height="52" viewBox="0 0 24 24"><use href="#g-spotify"/></svg></div>
+      <div class="copy"><div class="name">Spotify</div><div class="role">Music</div></div>
+      <div class="state">Audio</div>
+    </div>
+    <div class="br-row">
+      <div class="ch">04</div>
+      <div class="mark"><svg class="glyph" width="52" height="52" viewBox="0 0 24 24"><use href="#g-twitch"/></svg></div>
+      <div class="copy"><div class="name">Twitch</div><div class="role">Live streams</div></div>
+      <div class="state">Live</div>
+    </div>
+    <div class="br-row">
+      <div class="ch">05</div>
+      <div class="mark"><img class="prime-icon" src="prime-icon.png" alt=""></div>
+      <div class="copy"><div class="name">Prime Video</div><div class="role">Films &amp; TV</div></div>
+      <div class="state">Films</div>
+    </div>
+    <div class="br-row">
+      <div class="ch">06</div>
+      <div class="mark"><svg class="glyph" width="52" height="52" viewBox="0 0 24 24"><use href="#g-grid"/></svg></div>
+      <div class="copy"><div class="name">All apps</div><div class="role">Everything installed</div></div>
+      <div class="state">Library</div>
+    </div>
+  </div>
+
+  <div class="br-monitor">
+    <div class="br-monitor-top"><span class="tally"></span> On now</div>
+    <div class="br-screen">
+      <div class="mark"><svg class="glyph" width="190" height="190" viewBox="0 0 24 24"><use href="#g-wholphin"/></svg></div>
+      <div class="copy"><div class="name">Wholphin</div><div class="role">Jellyfin player</div></div>
+    </div>
+    <div class="br-signal">
+      <div class="br-sig-row"><div class="label">CPU</div><div class="value">1.45 GHz</div><div class="meter"><i style="width:68%"></i></div></div>
+      <div class="br-sig-row"><div class="label">Memory</div><div class="value">64%</div><div class="meter"><i style="width:64%"></i></div></div>
+      <div class="br-sig-row"><div class="label">Swap</div><div class="value">40%</div><div class="meter"><i style="width:40%"></i></div></div>
+    </div>
+  </div>
+
+  <div class="br-foot"><div class="rule"></div><div>1.45 GHz / 64% memory / 40% swap</div><div class="rule"></div></div>
+
+  <div class="chrome">
+    <div class="lens">
+      <svg width="52" height="52" viewBox="0 0 52 52" fill="none" stroke="#f2efe7" stroke-width="2.3" stroke-linecap="round">
+        <circle cx="22" cy="26" r="13"/><circle cx="22" cy="26" r="4" fill="#f2efe7" stroke="none"/>
+        <path d="M35 20 49 14M35 32 49 38"/>
+      </svg>
+    </div>
+    <div class="clock"><div class="time">03:14</div><div class="date">Friday, December 4</div></div>
+    <div class="gear">
+      <svg width="56" height="56" viewBox="0 0 56 56" fill="none" stroke="#f2efe7" stroke-width="2">
+        <circle cx="28" cy="28" r="12"/><circle cx="28" cy="28" r="4" fill="#f2efe7" stroke="none"/>
+        <path d="M28 8v6M28 42v6M8 28h6M42 28h6M14 14l4.5 4.5M37.5 37.5 42 42M42 14l-4.5 4.5M18.5 37.5 14 42"/>
+      </svg>
+    </div>
+    <div class="rail">
+      <div class="item active"><span>Apps</span><span class="dot"></span></div>
+      <div class="item"><span>Movies</span><span class="dot"></span></div>
+      <div class="item"><span>Sports</span><span class="dot"></span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 03 — Type Index -->
+<section class="stage ti">
+  <div class="ti-index">
+    <div class="ti-row active">
+      <div class="mark"><svg class="glyph" width="38" height="38" viewBox="0 0 24 24"><use href="#g-wholphin"/></svg></div>
+      <div class="name">Wholphin</div><div class="role">Jellyfin player</div>
+    </div>
+    <div class="ti-row">
+      <div class="mark"><svg class="glyph" width="38" height="38" viewBox="0 0 24 24"><use href="#g-youtube"/></svg></div>
+      <div class="name">YouTube</div><div class="role">Videos</div>
+    </div>
+    <div class="ti-row">
+      <div class="mark"><svg class="glyph" width="38" height="38" viewBox="0 0 24 24"><use href="#g-spotify"/></svg></div>
+      <div class="name">Spotify</div><div class="role">Music</div>
+    </div>
+    <div class="ti-row">
+      <div class="mark"><svg class="glyph" width="38" height="38" viewBox="0 0 24 24"><use href="#g-twitch"/></svg></div>
+      <div class="name">Twitch</div><div class="role">Live streams</div>
+    </div>
+    <div class="ti-row">
+      <div class="mark"><img class="prime-icon" src="prime-icon.png" alt="" style="width:38px;height:38px"></div>
+      <div class="name">Prime Video</div><div class="role">Films &amp; TV</div>
+    </div>
+    <div class="ti-row">
+      <div class="mark"><svg class="glyph" width="38" height="38" viewBox="0 0 24 24"><use href="#g-grid"/></svg></div>
+      <div class="name">All apps</div><div class="role">Everything installed</div>
+    </div>
+  </div>
+
+  <div class="ti-plate">
+    <div class="mark"><svg class="glyph" width="260" height="260" viewBox="0 0 24 24"><use href="#g-wholphin"/></svg></div>
+    <div class="plate-caption">
+      <div class="plate-name">Wholphin</div>
+      <div class="plate-role">Jellyfin player</div>
+      <div class="plate-stats">
+        <div>CPU 1.45 GHz<div class="meter"><i style="width:68%"></i></div></div>
+        <div>MEM 64%<div class="meter"><i style="width:64%"></i></div></div>
+        <div>SWAP 40%<div class="meter"><i style="width:40%"></i></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="ti-foot"><div class="rule"></div><div>Apps / everything installed</div></div>
+
+  <div class="chrome">
+    <div class="lens">
+      <svg width="52" height="52" viewBox="0 0 52 52" fill="none" stroke="#f2efe7" stroke-width="2.3" stroke-linecap="round">
+        <circle cx="22" cy="26" r="13"/><circle cx="22" cy="26" r="4" fill="#f2efe7" stroke="none"/>
+        <path d="M35 20 49 14M35 32 49 38"/>
+      </svg>
+    </div>
+    <div class="clock"><div class="time">03:14</div><div class="date">Friday, December 4</div></div>
+    <div class="gear">
+      <svg width="56" height="56" viewBox="0 0 56 56" fill="none" stroke="#f2efe7" stroke-width="2">
+        <circle cx="28" cy="28" r="12"/><circle cx="28" cy="28" r="4" fill="#f2efe7" stroke="none"/>
+        <path d="M28 8v6M28 42v6M8 28h6M42 28h6M14 14l4.5 4.5M37.5 37.5 42 42M42 14l-4.5 4.5M18.5 37.5 14 42"/>
+      </svg>
+    </div>
+    <div class="rail">
+      <div class="item active"><span>Apps</span><span class="dot"></span></div>
+      <div class="item"><span>Movies</span><span class="dot"></span></div>
+      <div class="item"><span>Sports</span><span class="dot"></span></div>
+    </div>
+  </div>
+</section>
+
+</body>
+</html>

@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Projector Home — Apple-inspired App Concepts</title>
+<style>
+  @font-face { font-family: "Manrope"; src: url("../assets/fonts/manrope_400.ttf"); font-weight: 400; font-display: block; }
+  @font-face { font-family: "Manrope"; src: url("../assets/fonts/manrope_500.ttf"); font-weight: 500; font-display: block; }
+  @font-face { font-family: "Manrope"; src: url("../assets/fonts/manrope_600.ttf"); font-weight: 600; font-display: block; }
+  @font-face { font-family: "Manrope"; src: url("../assets/fonts/manrope_700.ttf"); font-weight: 700; font-display: block; }
+
+  :root {
+    --bg: #050506;
+    --panel: #0e0e10;
+    --label: #f5f5f7;
+    --secondary: #a1a1a6;
+    --tertiary: #6e6e73;
+    --line: rgba(255,255,255,.12);
+    --glass: rgba(255,255,255,.065);
+    --blue: #0a84ff;
+    --green: #30d158;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #141416; }
+  body { padding: 0; font-family: "Manrope", sans-serif; }
+  .stage {
+    position: relative; width: 1920px; height: 1080px; margin: 0 auto;
+    overflow: hidden; background: var(--bg); color: var(--label);
+    isolation: isolate;
+  }
+
+  /* Common chrome */
+  .chrome { position: absolute; inset: 0; z-index: 80; pointer-events: none; }
+  .lens { position: absolute; left: 80px; top: 58px; }
+  .clock { position: absolute; right: 200px; top: 47px; text-align: right; }
+  .clock .time { font-size: 50px; line-height: 1; font-weight: 500; letter-spacing: -.015em; }
+  .clock .date { margin-top: 10px; color: var(--secondary); font-size: 16px; }
+  .gear { position: absolute; right: 80px; top: 58px; }
+  .rail { position: absolute; right: 25px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 27px; align-items: flex-end; }
+  .rail .item { display: flex; align-items: center; gap: 9px; color: var(--secondary); font-size: 12px; font-weight: 500; }
+  .rail .item.active { color: var(--label); }
+  .rail .dot { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,.28); }
+  .rail .item.active .dot { background: var(--blue); }
+
+  /* App icons */
+  .app-icon {
+    position: relative; display: flex; align-items: center; justify-content: center;
+    border-radius: 22.5%; flex: none;
+    box-shadow: 0 16px 34px rgba(0,0,0,.36), 0 2px 6px rgba(0,0,0,.28);
+  }
+  .app-icon::after {
+    content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.24), inset 0 -1px 0 rgba(0,0,0,.24);
+  }
+  .app-icon .glyph { width: 46%; height: 46%; color: #fff; }
+  .app-icon.wholphin { background: linear-gradient(145deg, #4389ca 0%, #2e6fa8 55%, #20537f 100%); }
+  .app-icon.youtube { background: linear-gradient(145deg, #ff354a 0%, #ef0027 64%, #cf0021 100%); }
+  .app-icon.spotify { background: linear-gradient(145deg, #25dd68 0%, #1db954 55%, #0e8a3e 100%); }
+  .app-icon.spotify .glyph { color: #07130b; }
+  .app-icon.twitch { background: linear-gradient(145deg, #ae7bff 0%, #9146ff 52%, #6b2bdc 100%); }
+  .app-icon.prime { background: #00a8e1; overflow: hidden; }
+  .app-icon.prime img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+  .app-icon.apps { background: linear-gradient(150deg, #f7f7f9 0%, #d1d1d6 100%); }
+  .app-icon.apps .glyph { color: #1c1c1e; width: 42%; height: 42%; }
+
+  .focused {
+    transform: scale(1.12);
+    box-shadow: 0 0 0 3px rgba(255,255,255,.92), 0 38px 74px rgba(0,0,0,.62), 0 10px 22px rgba(0,0,0,.36);
+    z-index: 5;
+  }
+
+  .app-label { text-align: center; margin-top: 19px; }
+  .app-label .name { color: var(--label); font-size: 16px; font-weight: 600; letter-spacing: -.015em; white-space: nowrap; }
+  .app-label .role { margin-top: 5px; color: var(--tertiary); font-size: 11px; font-weight: 400; }
+
+  /* Glass material */
+  .glass {
+    background: linear-gradient(145deg, rgba(255,255,255,.105), rgba(255,255,255,.035));
+    border: 1px solid rgba(255,255,255,.12);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 24px 60px rgba(0,0,0,.22);
+  }
+
+  /* 01 Top Shelf ------------------------------------------------------- */
+  .ts {
+    background:
+      radial-gradient(1200px 800px at 18% 26%, rgba(46,111,168,.22), transparent 66%),
+      radial-gradient(900px 640px at 82% 22%, rgba(10,132,255,.08), transparent 70%),
+      #050506;
+  }
+  .ts::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(180deg, rgba(255,255,255,.028), transparent 12%, transparent 86%, rgba(0,0,0,.20));
+  }
+  .ts-hero {
+    position: absolute; left: 80px; top: 208px; width: 1760px; height: 408px;
+    border-radius: 44px; overflow: hidden;
+    background:
+      radial-gradient(900px 480px at 10% 26%, rgba(46,111,168,.38), transparent 64%),
+      linear-gradient(125deg, rgba(255,255,255,.10), rgba(255,255,255,.035) 60%, rgba(255,255,255,.055));
+    border: 1px solid rgba(255,255,255,.14);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 34px 80px rgba(0,0,0,.28);
+  }
+  .ts-hero .big-mark {
+    position: absolute; right: 62px; top: 24px; width: 340px; height: 340px;
+    color: rgba(255,255,255,.10);
+  }
+  .ts-hero .hero-icon { position: absolute; left: 54px; top: 54px; width: 220px; height: 220px; }
+  .ts-copy { position: absolute; left: 328px; top: 88px; }
+  .ts-copy .name { font-size: 72px; line-height: 1; font-weight: 600; letter-spacing: -.045em; }
+  .ts-copy .role { margin-top: 14px; color: #b6b6bb; font-size: 20px; font-weight: 400; }
+  .ts-copy .open {
+    display: inline-flex; align-items: center; justify-content: center;
+    margin-top: 30px; padding: 13px 28px;
+    border-radius: 999px; background: var(--blue); color: #fff;
+    font-size: 18px; font-weight: 600; letter-spacing: -.01em;
+  }
+  .ts-row { position: absolute; left: 80px; top: 704px; display: flex; gap: 36px; align-items: flex-start; }
+  .ts-app { width: 160px; display: flex; flex-direction: column; align-items: center; }
+  .ts-app .app-icon { width: 160px; height: 160px; }
+  .ts-app.focus .app-icon { transform: scale(1.1); box-shadow: 0 0 0 3px rgba(255,255,255,.92), 0 34px 70px rgba(0,0,0,.55); }
+  .ts-app.focus .app-label .role { color: #b6b6bb; }
+  .ts-sys {
+    position: absolute; right: 80px; top: 700px; width: 492px; height: 204px;
+    border-radius: 34px; padding: 27px 30px;
+  }
+  .ts-sys .title { display: flex; align-items: center; justify-content: space-between; color: #d7d7dc; font-size: 16px; font-weight: 600; }
+  .ts-sys .live { display: flex; align-items: center; gap: 7px; color: #8e8e93; font-size: 12px; font-weight: 500; }
+  .ts-sys .live i { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+  .ts-sys .rows { margin-top: 18px; display: flex; flex-direction: column; gap: 13px; }
+  .ts-sys .row { display: flex; align-items: center; gap: 12px; color: #8e8e93; font-size: 13px; }
+  .ts-sys .row .k { width: 74px; color: #b9b9be; font-weight: 600; }
+  .ts-sys .row .v { width: 86px; color: #dedee2; }
+  .ts-sys .row .meter { flex: 1; height: 3px; border-radius: 99px; background: rgba(255,255,255,.13); overflow: hidden; }
+  .ts-sys .row .meter i { display: block; height: 100%; border-radius: 99px; background: #e5e5ea; }
+
+  /* 02 Focus Deck ------------------------------------------------------ */
+  .fd {
+    background:
+      radial-gradient(1100px 800px at 50% 46%, rgba(46,111,168,.26), transparent 66%),
+      radial-gradient(700px 500px at 14% 18%, rgba(10,132,255,.06), transparent 70%),
+      #050506;
+  }
+  .fd-deck { position: absolute; left: 80px; top: 220px; width: 1760px; height: 680px; }
+  .fd-card { position: absolute; display: flex; align-items: center; justify-content: center; }
+  .fd-card .app-icon { width: 100%; height: 100%; }
+  .fd-card.dim { opacity: .46; filter: saturate(.82); }
+  .fd-card.soft { opacity: .68; filter: saturate(.9); }
+  .fd-shelf {
+    position: absolute; left: 700px; top: 420px; width: 520px; height: 270px;
+    border-radius: 40px; padding: 38px 44px;
+  }
+  .fd-shelf .name { font-size: 56px; line-height: .96; font-weight: 600; letter-spacing: -.045em; }
+  .fd-shelf .role { margin-top: 12px; color: #a1a1a6; font-size: 18px; }
+  .fd-shelf .open {
+    position: absolute; left: 44px; bottom: 36px; padding: 11px 24px;
+    border-radius: 999px; background: var(--blue); color: #fff; font-size: 16px; font-weight: 600;
+  }
+  .fd-sys {
+    position: absolute; left: 80px; bottom: 52px; height: 54px; padding: 0 22px;
+    display: flex; align-items: center; gap: 24px; border-radius: 999px;
+    color: #a1a1a6; font-size: 14px;
+  }
+  .fd-sys .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+  .fd-sys .v { color: #e5e5ea; font-weight: 500; }
+  .fd-hint { position: absolute; right: 80px; bottom: 66px; color: #6e6e73; font-size: 11px; }
+
+  /* 03 Bare Grid ------------------------------------------------------- */
+  .bg-grid {
+    background:
+      radial-gradient(1000px 720px at 50% 42%, rgba(46,111,168,.16), transparent 68%),
+      radial-gradient(900px 640px at 15% 15%, rgba(10,132,255,.07), transparent 70%),
+      #050506;
+  }
+  .bg-grid::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(180deg, rgba(255,255,255,.025), transparent 12%, transparent 88%, rgba(0,0,0,.18));
+  }
+  .bgg-wrap { position: absolute; left: 500px; top: 252px; width: 920px; }
+  .bgg-row { display: flex; gap: 100px; margin-bottom: 54px; }
+  .bgg-app { width: 240px; display: flex; flex-direction: column; align-items: center; }
+  .bgg-app .app-icon { width: 240px; height: 240px; }
+  .bgg-app.focus .app-icon { transform: scale(1.1); box-shadow: 0 0 0 3px rgba(255,255,255,.92), 0 42px 84px rgba(0,0,0,.6); }
+  .bgg-app .app-label { margin-top: 22px; }
+  .bgg-app .app-label .name { font-size: 30px; }
+  .bgg-app .app-label .role { font-size: 15px; }
+  .bgg-app.focus .app-label .role { color: #b9b9be; }
+  .bgg-sys {
+    position: absolute; left: 50%; transform: translateX(-50%); bottom: 54px;
+    height: 58px; padding: 0 28px; display: flex; align-items: center; gap: 28px;
+    border-radius: 999px; color: #8e8e93; font-size: 14px;
+  }
+  .bgg-sys .item { display: flex; align-items: center; gap: 9px; }
+  .bgg-sys .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+  .bgg-sys .v { color: #e5e5ea; font-weight: 500; }
+  .bgg-sys .sep { width: 1px; height: 16px; background: rgba(255,255,255,.13); }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g id="g-wholphin" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 4.5 20 19H4Z"/>
+    </g>
+    <g id="g-youtube" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3.5" y="5.5" width="17" height="13" rx="3.5"/>
+      <path d="M10.2 9.2 15.5 12l-5.3 2.8Z" fill="currentColor" stroke="none"/>
+    </g>
+    <g id="g-spotify" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="8.4"/>
+      <path d="M7.7 9.4c3-.8 6.1-.5 8.6.8M8.2 12.4c2.4-.6 4.9-.3 6.9.8M8.7 15.2c1.8-.4 3.6-.2 5.1.6" stroke-width="1.4"/>
+    </g>
+    <g id="g-twitch" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M5.5 4.5h13v9.4l-3.6 3.6h-3.1L9.1 20v-2.5H5.5Z"/>
+      <path d="M10.5 8.5v4M15 8.5v4" stroke-width="1.4"/>
+    </g>
+    <g id="g-grid" fill="currentColor">
+      <circle cx="6.5" cy="6.5" r="1.35"/><circle cx="12" cy="6.5" r="1.35"/><circle cx="17.5" cy="6.5" r="1.35"/>
+      <circle cx="6.5" cy="12" r="1.35"/><circle cx="12" cy="12" r="1.35"/><circle cx="17.5" cy="12" r="1.35"/>
+      <circle cx="6.5" cy="17.5" r="1.35"/><circle cx="12" cy="17.5" r="1.35"/><circle cx="17.5" cy="17.5" r="1.35"/>
+    </g>
+  </defs>
+</svg>
+
+<!-- 01 — Top Shelf -->
+<section class="stage ts">
+  <div class="ts-hero">
+    <div class="big-mark"><svg class="glyph" width="340" height="340" viewBox="0 0 24 24"><use href="#g-wholphin"/></svg></div>
+    <div class="app-icon wholphin hero-icon"><svg class="glyph" width="101" height="101" viewBox="0 0 24 24"><use href="#g-wholphin"/></svg></div>
+    <div class="ts-copy">
+      <div class="name">Wholphin</div>
+      <div class="role">Jellyfin player</div>
+      <div class="open">Open</div>
+    </div>
+  </div>
+
+  <div class="ts-row">
+    <div class="ts-app focus">
+      <div class="app-icon wholphin"><svg class="glyph" width="74" height="74" viewBox="0 0 24 24"><use href="#g-wholphin"/></svg></div>
+      <div class="app-label"><div class="name">Wholphin</div><div class="role">Jellyfin player</div></div>
+    </div>
+    <div class="ts-app">
+      <div class="app-icon youtube"><svg class="glyph" width="74" height="74" viewBox="0 0 24 24"><use href="#g-youtube"/></svg></div>
+      <div class="app-label"><div class="name">YouTube</div><div class="role">Videos</div></div>
+    </div>
+    <div class="ts-app">
+      <div class="app-icon spotify"><svg class="glyph" width="74" height="74" viewBox="0 0 24 24"><use href="#g-spotify"/></svg></div>
+      <div class="app-label"><div class="name">Spotify</div><div class="role">Music</div></div>
+    </div>
+    <div class="ts-app">
+      <div class="app-icon twitch"><svg class="glyph" width="74" height="74" viewBox="0 0 24 24"><use href="#g-twitch"/></svg></div>
+      <div class="app-label"><div class="name">Twitch</div><div class="role">Live streams</div></div>
+    </div>
+    <div class="ts-app">
+      <div class="app-icon prime"><img src="prime-icon.png" alt=""></div>
+      <div class="app-label"><div class="name">Prime Video</div><div class="role">Films &amp; TV</div></div>
+    </div>
+    <div class="ts-app">
+      <div class="app-icon apps"><svg class="glyph" width="68" height="68" viewBox="0 0 24 24"><use href="#g-grid"/></svg></div>
+      <div class="app-label"><div class="name">All apps</div><div class="role">Everything</div></div>
+    </div>
+  </div>
+
+  <div class="ts-sys glass">
+    <div class="title">System <span class="live"><i></i>Live</span></div>
+    <div class="rows">
+      <div class="row"><span class="k">CPU</span><span class="v">1.45 GHz</span><span class="meter"><i style="width:68%"></i></span></div>
+      <div class="row"><span class="k">Memory</span><span class="v">64%</span><span class="meter"><i style="width:64%"></i></span></div>
+      <div class="row"><span class="k">Swap</span><span class="v">40%</span><span class="meter"><i style="width:40%"></i></span></div>
+    </div>
+  </div>
+
+  <div class="chrome">
+    <div class="lens">
+      <svg width="52" height="52" viewBox="0 0 52 52" fill="none" stroke="#f5f5f7" stroke-width="2.2" stroke-linecap="round">
+        <circle cx="22" cy="26" r="13"/><circle cx="22" cy="26" r="4" fill="#f5f5f7" stroke="none"/>
+        <path d="M35 20 49 14M35 32 49 38"/>
+      </svg>
+    </div>
+    <div class="clock"><div class="time">03:19</div><div class="date">Friday, December 4</div></div>
+    <div class="gear">
+      <svg width="56" height="56" viewBox="0 0 56 56" fill="none" stroke="#f5f5f7" stroke-width="2">
+        <circle cx="28" cy="28" r="12"/><circle cx="28" cy="28" r="4" fill="#f5f5f7" stroke="none"/>
+        <path d="M28 8v6M28 42v6M8 28h6M42 28h6M14 14l4.5 4.5M37.5 37.5 42 42M42 14l-4.5 4.5M18.5 37.5 14 42"/>
+      </svg>
+    </div>
+    <div class="rail">
+      <div class="item active"><span>Apps</span><span class="dot"></span></div>
+      <div class="item"><span>Movies</span><span class="dot"></span></div>
+      <div class="item"><span>Sports</span><span class="dot"></span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 02 — Focus Deck -->
+<section class="stage fd">
+  <div class="fd-deck">
+    <div class="fd-card dim" style="left:80px;top:210px;width:210px;height:210px">
+      <div class="app-icon twitch"><svg class="glyph" width="96" height="96" viewBox="0 0 24 24"><use href="#g-twitch"/></svg></div>
+    </div>
+    <div class="fd-card soft" style="left:240px;top:150px;width:250px;height:250px">
+      <div class="app-icon spotify"><svg class="glyph" width="114" height="114" viewBox="0 0 24 24"><use href="#g-spotify"/></svg></div>
+    </div>
+    <div class="fd-card" style="left:790px;top:40px;width:340px;height:340px;z-index:10">
+      <div class="app-icon wholphin focused" style="width:340px;height:340px"><svg class="glyph" width="158" height="158" viewBox="0 0 24 24"><use href="#g-wholphin"/></svg></div>
+    </div>
+    <div class="fd-card soft" style="left:1150px;top:150px;width:250px;height:250px">
+      <div class="app-icon youtube"><svg class="glyph" width="114" height="114" viewBox="0 0 24 24"><use href="#g-youtube"/></svg></div>
+    </div>
+    <div class="fd-card dim" style="left:1340px;top:210px;width:210px;height:210px">
+      <div class="app-icon prime"><img src="prime-icon.png" alt=""></div>
+    </div>
+    <div class="fd-card dim" style="left:1580px;top:260px;width:180px;height:180px;opacity:.32">
+      <div class="app-icon apps"><svg class="glyph" width="76" height="76" viewBox="0 0 24 24"><use href="#g-grid"/></svg></div>
+    </div>
+
+    <div class="fd-shelf glass">
+      <div class="name">Wholphin</div>
+      <div class="role">Jellyfin player</div>
+      <div class="open">Open</div>
+    </div>
+  </div>
+
+  <div class="fd-sys glass"><span class="dot"></span><span>System</span><span class="v">1.45 GHz</span><span class="v">64%</span><span class="v">40%</span></div>
+
+  <div class="chrome">
+    <div class="lens">
+      <svg width="52" height="52" viewBox="0 0 52 52" fill="none" stroke="#f5f5f7" stroke-width="2.2" stroke-linecap="round">
+        <circle cx="22" cy="26" r="13"/><circle cx="22" cy="26" r="4" fill="#f5f5f7" stroke="none"/>
+        <path d="M35 20 49 14M35 32 49 38"/>
+      </svg>
+    </div>
+    <div class="clock"><div class="time">03:19</div><div class="date">Friday, December 4</div></div>
+    <div class="gear">
+      <svg width="56" height="56" viewBox="0 0 56 56" fill="none" stroke="#f5f5f7" stroke-width="2">
+        <circle cx="28" cy="28" r="12"/><circle cx="28" cy="28" r="4" fill="#f5f5f7" stroke="none"/>
+        <path d="M28 8v6M28 42v6M8 28h6M42 28h6M14 14l4.5 4.5M37.5 37.5 42 42M42 14l-4.5 4.5M18.5 37.5 14 42"/>
+      </svg>
+    </div>
+    <div class="rail">
+      <div class="item active"><span>Apps</span><span class="dot"></span></div>
+      <div class="item"><span>Movies</span><span class="dot"></span></div>
+      <div class="item"><span>Sports</span><span class="dot"></span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 03 — Bare Grid -->
+<section class="stage bg-grid">
+  <div class="bgg-wrap">
+    <div class="bgg-row">
+      <div class="bgg-app focus">
+        <div class="app-icon wholphin"><svg class="glyph" width="110" height="110" viewBox="0 0 24 24"><use href="#g-wholphin"/></svg></div>
+        <div class="app-label"><div class="name">Wholphin</div><div class="role">Jellyfin player</div></div>
+      </div>
+      <div class="bgg-app">
+        <div class="app-icon youtube"><svg class="glyph" width="110" height="110" viewBox="0 0 24 24"><use href="#g-youtube"/></svg></div>
+        <div class="app-label"><div class="name">YouTube</div><div class="role">Videos</div></div>
+      </div>
+      <div class="bgg-app">
+        <div class="app-icon spotify"><svg class="glyph" width="110" height="110" viewBox="0 0 24 24"><use href="#g-spotify"/></svg></div>
+        <div class="app-label"><div class="name">Spotify</div><div class="role">Music</div></div>
+      </div>
+    </div>
+    <div class="bgg-row">
+      <div class="bgg-app">
+        <div class="app-icon twitch"><svg class="glyph" width="110" height="110" viewBox="0 0 24 24"><use href="#g-twitch"/></svg></div>
+        <div class="app-label"><div class="name">Twitch</div><div class="role">Live streams</div></div>
+      </div>
+      <div class="bgg-app">
+        <div class="app-icon prime"><img src="prime-icon.png" alt=""></div>
+        <div class="app-label"><div class="name">Prime Video</div><div class="role">Films &amp; TV</div></div>
+      </div>
+      <div class="bgg-app">
+        <div class="app-icon apps"><svg class="glyph" width="100" height="100" viewBox="0 0 24 24"><use href="#g-grid"/></svg></div>
+        <div class="app-label"><div class="name">All apps</div><div class="role">Everything installed</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bgg-sys glass">
+    <div class="item"><span class="dot"></span><span>System</span></div>
+    <span class="sep"></span>
+    <div class="item">CPU <span class="v">1.45 GHz</span></div>
+    <span class="sep"></span>
+    <div class="item">Memory <span class="v">64%</span></div>
+    <span class="sep"></span>
+    <div class="item">Swap <span class="v">40%</span></div>
+  </div>
+
+  <div class="chrome">
+    <div class="lens">
+      <svg width="52" height="52" viewBox="0 0 52 52" fill="none" stroke="#f5f5f7" stroke-width="2.2" stroke-linecap="round">
+        <circle cx="22" cy="26" r="13"/><circle cx="22" cy="26" r="4" fill="#f5f5f7" stroke="none"/>
+        <path d="M35 20 49 14M35 32 49 38"/>
+      </svg>
+    </div>
+    <div class="clock"><div class="time">03:19</div><div class="date">Friday, December 4</div></div>
+    <div class="gear">
+      <svg width="56" height="56" viewBox="0 0 56 56" fill="none" stroke="#f5f5f7" stroke-width="2">
+        <circle cx="28" cy="28" r="12"/><circle cx="28" cy="28" r="4" fill="#f5f5f7" stroke="none"/>
+        <path d="M28 8v6M28 42v6M8 28h6M42 28h6M14 14l4.5 4.5M37.5 37.5 42 42M42 14l-4.5 4.5M18.5 37.5 14 42"/>
+      </svg>
+    </div>
+    <div class="rail">
+      <div class="item active"><span>Apps</span><span class="dot"></span></div>
+      <div class="item"><span>Movies</span><span class="dot"></span></div>
+      <div class="item"><span>Sports</span><span class="dot"></span></div>
+    </div>
+  </div>
+</section>
+
+</body>
+</html>

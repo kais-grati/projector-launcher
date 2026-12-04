@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Projector Home — Sports Concepts</title>
+<style>
+  @font-face { font-family: "Manrope"; src: url("../assets/fonts/manrope_400.ttf"); font-weight: 400; font-display: block; }
+  @font-face { font-family: "Manrope"; src: url("../assets/fonts/manrope_500.ttf"); font-weight: 500; font-display: block; }
+  @font-face { font-family: "Manrope"; src: url("../assets/fonts/manrope_600.ttf"); font-weight: 600; font-display: block; }
+  @font-face { font-family: "Manrope"; src: url("../assets/fonts/manrope_700.ttf"); font-weight: 700; font-display: block; }
+
+  :root {
+    --bg: #050506;
+    --label: #f5f5f7;
+    --secondary: #a1a1a6;
+    --tertiary: #6e6e73;
+    --line: rgba(255,255,255,.12);
+    --glass: rgba(255,255,255,.06);
+    --blue: #0a84ff;
+    --live: #ff453a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #141416; }
+  body { font-family: "Manrope", sans-serif; }
+  .stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: var(--bg); color: var(--label); isolation: isolate; }
+  .stage + .stage { margin-top: 0; }
+
+  .chrome { position: absolute; inset: 0; z-index: 60; pointer-events: none; }
+  .lens { position: absolute; left: 80px; top: 58px; }
+  .clock { position: absolute; right: 200px; top: 47px; text-align: right; }
+  .clock .time { font-size: 50px; line-height: 1; font-weight: 500; letter-spacing: -.015em; }
+  .clock .date { margin-top: 10px; color: var(--secondary); font-size: 16px; }
+  .gear { position: absolute; right: 80px; top: 58px; }
+  .rail { position: absolute; right: 25px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 27px; align-items: flex-end; }
+  .rail .item { display: flex; align-items: center; gap: 9px; color: var(--secondary); font-size: 12px; font-weight: 500; }
+  .rail .item.active { color: var(--label); }
+  .rail .dot { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,.28); }
+  .rail .item.active .dot { background: var(--blue); }
+
+  .header { position: absolute; left: 80px; right: 80px; top: 172px; display: flex; align-items: flex-end; justify-content: space-between; }
+  .header .title { font-size: 52px; line-height: .92; font-weight: 600; letter-spacing: -.045em; }
+  .header .meta { margin-top: 9px; color: var(--tertiary); font-size: 11px; letter-spacing: .01em; }
+  .seg {
+    display: flex; align-items: center; gap: 4px; padding: 4px;
+    border: 1px solid rgba(255,255,255,.12); border-radius: 999px;
+    background: rgba(255,255,255,.055);
+  }
+  .seg .item { padding: 8px 17px; border-radius: 999px; color: var(--secondary); font-size: 12px; font-weight: 500; white-space: nowrap; }
+  .seg .item.active { background: var(--label); color: #0a0a0a; font-weight: 600; }
+
+  .crest {
+    display: inline-flex; align-items: center; justify-content: center; flex: none;
+    border-radius: 50%; color: #fff; font-weight: 700; letter-spacing: .035em;
+    border: 1px solid rgba(255,255,255,.20);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.15);
+  }
+  .crest.tot { background: #132257; }
+  .crest.ful { background: #151515; }
+  .crest.liv { background: #c8102e; }
+  .crest.clb { background: #005baa; }
+  .crest.bar { background: linear-gradient(90deg, #004d98 0 50%, #a50044 50% 100%); }
+  .crest.atm { background: #cb3524; }
+  .crest.che { background: #034694; }
+  .crest.vil { background: #ffe667; color: #1c1c1e; }
+  .crest.bay { background: #dc052d; }
+  .crest.pad { background: #005ca9; }
+
+  .play { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; background: rgba(10,132,255,.14); flex: none; }
+  .play::before { content: ""; display: block; margin-left: 3px; border-left: 8px solid var(--blue); border-top: 5px solid transparent; border-bottom: 5px solid transparent; }
+  .blue-pill {
+    display: inline-flex; align-items: center; gap: 9px; padding: 12px 23px;
+    border-radius: 999px; background: var(--blue); color: #fff; font-size: 14px; font-weight: 600;
+  }
+  .blue-pill .tri { width: 0; height: 0; border-left: 8px solid #fff; border-top: 5px solid transparent; border-bottom: 5px solid transparent; }
+  .status { color: var(--secondary); font-size: 11px; }
+  .status .dot { display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: #30d158; vertical-align: 1px; }
+
+  /* 01 — Live Board */
+  .lb {
+    background:
+      radial-gradient(1100px 620px at 24% 22%, rgba(46,111,168,.17), transparent 68%),
+      radial-gradient(800px 500px at 84% 72%, rgba(200,16,46,.08), transparent 72%),
+      #050506;
+  }
+  .lb::after, .ts::after, .md::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(180deg, rgba(255,255,255,.025), transparent 12%, transparent 88%, rgba(0,0,0,.18));
+  }
+  .lb-feature {
+    position: absolute; left: 80px; top: 248px; width: 1040px; height: 424px;
+    border-radius: 40px; overflow: hidden; border: 1px solid rgba(255,255,255,.18);
+    box-shadow: 0 0 0 3px rgba(255,255,255,.0);
+    background:
+      radial-gradient(560px 420px at 8% 50%, rgba(239,1,7,.26), transparent 70%),
+      radial-gradient(560px 420px at 92% 50%, rgba(108,171,221,.22), transparent 70%),
+      linear-gradient(120deg, #0c0d11, #0a0b0e 52%, #0c0e12);
+  }
+  .lb-feature::before {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(0,0,0,.4), transparent 34%, rgba(0,0,0,.65));
+  }
+  .lb-feature::after {
+    content: ""; position: absolute; inset: 0;
+    border-radius: inherit; box-shadow: inset 0 1px 0 rgba(255,255,255,.14);
+  }
+  .lb-top { position: absolute; left: 38px; right: 38px; top: 30px; display: flex; justify-content: space-between; align-items: center; }
+  .lb-league { color: #d7d7dc; font-size: 12px; font-weight: 600; letter-spacing: .01em; }
+  .lb-scoreboard {
+    position: absolute; left: 60px; right: 60px; top: 94px;
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 34px;
+  }
+  .lb-team { display: flex; flex-direction: column; align-items: center; gap: 18px; text-align: center; }
+  .lb-team .crest { width: 104px; height: 104px; font-size: 23px; }
+  .lb-team .name { color: #fff; font-size: 22px; font-weight: 600; letter-spacing: -.03em; }
+  .lb-score { font-size: 100px; line-height: .8; font-weight: 600; letter-spacing: -.065em; color: #fff; white-space: nowrap; }
+  .lb-bottom { position: absolute; left: 38px; bottom: 30px; display: flex; align-items: center; gap: 18px; }
+  .lb-bottom .note { color: #b7b7bc; font-size: 11px; }
+  .lb-list { position: absolute; left: 1160px; top: 248px; width: 680px; height: 424px; }
+  .lb-list .list-head { display: flex; justify-content: space-between; align-items: baseline; color: var(--secondary); font-size: 12px; padding-bottom: 12px; }
+  .lb-list .list-head span:last-child { color: var(--blue); font-size: 11px; }
+  .lb-row { display: flex; align-items: center; gap: 14px; height: 99px; border-top: 1px solid var(--line); }
+  .lb-row .teams { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+  .lb-row .teamline { display: flex; align-items: center; gap: 10px; }
+  .lb-row .crest { width: 27px; height: 27px; font-size: 8px; border-color: rgba(255,255,255,.15); }
+  .lb-row .tname { font-size: 15px; color: #dedee2; font-weight: 500; }
+  .lb-row .score { margin-left: auto; font-size: 18px; color: var(--label); font-weight: 600; }
+  .lb-row .comp { color: var(--tertiary); font-size: 9px; margin-bottom: 3px; }
+  .lb-row .play { width: 25px; height: 25px; }
+  .lb-fixtures { position: absolute; left: 80px; right: 80px; top: 716px; display: flex; gap: 20px; }
+  .lb-fix { flex: 1; min-width: 0; height: 190px; padding: 20px 24px; border-radius: 28px; background: var(--glass); border: 1px solid var(--line); }
+  .lb-fix .date { color: var(--secondary); font-size: 11px; }
+  .lb-fix .league { margin-top: 12px; color: var(--tertiary); font-size: 9px; }
+  .lb-fix .teams { margin-top: 12px; color: #e9e9ec; font-size: 19px; line-height: 1.22; font-weight: 600; letter-spacing: -.025em; }
+  .lb-fix .mini-crest { display: inline-flex; width: 22px; height: 22px; border-radius: 50%; vertical-align: -5px; margin-right: 6px; font-size: 6px; align-items: center; justify-content: center; color: #fff; font-weight: 700; }
+
+  /* 02 — Top Shelf */
+  .ts {
+    background:
+      radial-gradient(1200px 760px at 50% 16%, rgba(200,16,46,.12), transparent 68%),
+      #050506;
+  }
+  .ts-hero {
+    position: absolute; left: 80px; top: 238px; width: 1760px; height: 424px;
+    border-radius: 44px; overflow: hidden; border: 1px solid rgba(255,255,255,.18);
+    background: url("../res/drawable/sport_football.jpg") center / cover;
+    box-shadow: 0 0 0 3px rgba(255,255,255,.0);
+  }
+  .ts-hero::before {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(90deg, rgba(4,5,7,.96) 0%, rgba(4,5,7,.72) 32%, rgba(4,5,7,.08) 78%),
+                linear-gradient(0deg, rgba(4,5,7,.95) 0%, transparent 58%);
+  }
+  .ts-hero .topline { position: absolute; left: 44px; top: 34px; display: flex; align-items: center; gap: 14px; color: #e7e7ea; font-size: 12px; }
+  .ts-hero .topline .play-badge { width: 20px; height: 20px; border-radius: 50%; background: rgba(255,255,255,.14); display: flex; align-items: center; justify-content: center; }
+  .ts-hero .topline .play-badge::before { content: ""; margin-left: 2px; border-left: 6px solid #fff; border-top: 4px solid transparent; border-bottom: 4px solid transparent; }
+  .ts-score { position: absolute; left: 44px; bottom: 40px; right: 520px; }
+  .ts-score .league { color: #b5b5ba; font-size: 11px; }
+  .ts-score .line { margin-top: 14px; font-size: 46px; line-height: 1; font-weight: 600; letter-spacing: -.045em; color: #fff; white-space: nowrap; }
+  .ts-score .line .num { color: #fff; margin: 0 10px; }
+  .ts-actions { margin-top: 22px; display: flex; align-items: center; gap: 18px; }
+  .ts-hero .hero-meta { position: absolute; right: 44px; bottom: 44px; color: #b5b5ba; font-size: 11px; }
+  .ts-shelf { position: absolute; left: 80px; top: 700px; width: 1760px; display: flex; gap: 18px; }
+  .ts-card { width: 278px; height: 158px; border-radius: 20px; overflow: hidden; position: relative; background: #101113; flex: none; border: 1px solid rgba(255,255,255,.10); }
+  .ts-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .ts-card::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(0,0,0,.88) 0%, rgba(0,0,0,.10) 62%); }
+  .ts-card .copy { position: absolute; left: 14px; right: 12px; bottom: 11px; z-index: 2; }
+  .ts-card .kicker { color: #b5b5ba; font-size: 8px; }
+  .ts-card .title { margin-top: 5px; color: #fff; font-size: 12px; line-height: 1.15; font-weight: 600; letter-spacing: -.015em; }
+  .ts-card.focused { border-color: rgba(255,255,255,.9); box-shadow: 0 0 0 3px rgba(255,255,255,.9), 0 22px 50px rgba(0,0,0,.45); transform: translateY(-4px) scale(1.035); z-index: 3; }
+  .ts-fixtures { position: absolute; left: 80px; right: 80px; bottom: 52px; display: flex; gap: 20px; }
+  .ts-fix { flex: 1; min-width: 0; height: 74px; display: flex; align-items: center; gap: 14px; padding: 0 20px; border-radius: 20px; background: var(--glass); border: 1px solid var(--line); }
+  .ts-fix .when { width: 130px; flex: none; color: var(--secondary); font-size: 10px; }
+  .ts-fix .teams { color: #e9e9ec; font-size: 15px; font-weight: 600; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ts-fix .comp { margin-left: auto; color: var(--tertiary); font-size: 9px; }
+
+  /* 03 — Matchday */
+  .md {
+    background:
+      radial-gradient(1000px 650px at 76% 36%, rgba(46,111,168,.10), transparent 67%),
+      #050506;
+  }
+  .md-columns { position: absolute; left: 80px; top: 246px; width: 1760px; display: flex; gap: 40px; }
+  .md-col { flex: 1; min-width: 0; }
+  .md-row {
+    height: 132px; padding: 17px 20px; border-radius: 16px;
+    border-top: 1px solid var(--line); position: relative;
+  }
+  .md-row:first-child { border-top: 0; }
+  .md-row.focused { background: rgba(255,255,255,.065); border-top-color: transparent; box-shadow: 0 0 0 1px rgba(255,255,255,.25), inset 0 1px 0 rgba(255,255,255,.08); }
+  .md-row .row-top { display: flex; justify-content: space-between; align-items: center; color: var(--tertiary); font-size: 9px; }
+  .md-row .row-top .play { width: 23px; height: 23px; opacity: .85; }
+  .md-teams { margin-top: 12px; display: flex; flex-direction: column; gap: 7px; }
+  .md-team { display: flex; align-items: center; gap: 11px; }
+  .md-team .crest { width: 28px; height: 28px; font-size: 8px; border-color: rgba(255,255,255,.14); }
+  .md-team .name { font-size: 17px; font-weight: 500; color: #dedee2; }
+  .md-team .score { margin-left: auto; font-size: 20px; font-weight: 600; color: var(--label); }
+  .md-team.winner .name { color: #fff; }
+  .md-team.winner .score { color: #fff; }
+  .md-fixtures { position: absolute; left: 80px; right: 80px; bottom: 52px; }
+  .md-fixtures .fhead { display: flex; justify-content: space-between; align-items: baseline; color: var(--secondary); font-size: 12px; margin-bottom: 11px; }
+  .md-fixtures .fhead span:last-child { color: var(--blue); font-size: 10px; }
+  .md-fixture-panel { display: flex; border-radius: 28px; background: var(--glass); border: 1px solid var(--line); overflow: hidden; }
+  .md-fixture { flex: 1; min-width: 0; padding: 18px 24px; display: flex; align-items: center; gap: 18px; }
+  .md-fixture + .md-fixture { border-left: 1px solid var(--line); }
+  .md-fixture .date { width: 110px; flex: none; color: var(--secondary); font-size: 10px; line-height: 1.35; }
+  .md-fixture .date b { display: block; color: #dedee2; font-size: 12px; font-weight: 600; }
+  .md-fixture .teams { color: #e9e9ec; font-size: 16px; font-weight: 600; letter-spacing: -.02em; }
+  .md-fixture .league { margin-top: 4px; color: var(--tertiary); font-size: 9px; }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <g id="i-whale" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.5 20 19H4Z"/></g>
+  </defs>
+</svg>
+
+<!-- 01 — Live Board -->
+<section class="stage lb">
+  <div class="header">
+    <div><div class="title">Sports</div><div class="meta">Latest results, highlights and the next games</div></div>
+    <div class="seg"><div class="item active">All</div><div class="item">Football</div><div class="item">Basketball</div><div class="item">Motorsport</div></div>
+  </div>
+
+  <div class="lb-feature">
+    <div class="lb-top"><div class="lb-league">Premier League</div><div class="status"><span class="dot" style="background:#8e8e93"></span>Full time</div></div>
+    <div class="lb-scoreboard">
+      <div class="lb-team"><div class="crest" style="background:#ef0107">ARS</div><div class="name">Arsenal</div></div>
+      <div class="lb-score">2 – 2</div>
+      <div class="lb-team"><div class="crest" style="background:#6cabdd;color:#1c2c5b">MCI</div><div class="name">Manchester City</div></div>
+    </div>
+    <div class="lb-bottom"><div class="blue-pill"><span class="tri"></span>Watch highlights</div><div class="note">YouTube · 8 min</div></div>
+  </div>
+
+  <div class="lb-list">
+    <div class="list-head"><span>Latest results</span><span>See all</span></div>
+    <div class="lb-row">
+      <div class="teams">
+        <div class="comp">Champions League</div>
+        <div class="teamline"><div class="crest clb">CLB</div><span class="tname">Club Brugge</span><span class="score">0</span></div>
+        <div class="teamline"><div class="crest liv">LIV</div><span class="tname">Liverpool</span><span class="score">3</span></div>
+      </div>
+      <div class="play"></div>
+    </div>
+    <div class="lb-row">
+      <div class="teams">
+        <div class="comp">La Liga</div>
+        <div class="teamline"><div class="crest bar">BAR</div><span class="tname">Barcelona</span><span class="score">2</span></div>
+        <div class="teamline"><div class="crest atm">ATM</div><span class="tname">Atlético Madrid</span><span class="score">1</span></div>
+      </div>
+      <div class="play"></div>
+    </div>
+    <div class="lb-row">
+      <div class="teams">
+        <div class="comp">Bundesliga</div>
+        <div class="teamline"><div class="crest bay">BAY</div><span class="tname">Bayern Munich</span><span class="score">2</span></div>
+        <div class="teamline"><div class="crest pad">PAD</div><span class="tname">Paderborn</span><span class="score">1</span></div>
+      </div>
+      <div class="play"></div>
+    </div>
+    <div class="lb-row">
+      <div class="teams">
+        <div class="comp">NBA</div>
+        <div class="teamline"><div class="crest" style="background:#1d428a">LAC</div><span class="tname">Clippers</span><span class="score">122</span></div>
+        <div class="teamline"><div class="crest" style="background:#236192">MIN</div><span class="tname">Timberwolves</span><span class="score">124</span></div>
+      </div>
+      <div class="play"></div>
+    </div>
+  </div>
+
+  <div class="lb-fixtures">
+    <div class="lb-fix"><div class="date">Sat 5 Dec · 13:30</div><div class="league">Premier League</div><div class="teams"><span class="mini-crest" style="background:#034694">CHE</span>Chelsea<br><span class="mini-crest" style="background:#c8102e">LIV</span>Liverpool</div></div>
+    <div class="lb-fix"><div class="date">Tue 8 Dec · 18:45</div><div class="league">Champions League</div><div class="teams"><span class="mini-crest" style="background:#ffe667;color:#1c1c1e">VIL</span>Villarreal<br><span class="mini-crest" style="background:#005ca9">SAB</span>Sabah Baku</div></div>
+    <div class="lb-fix"><div class="date">Fri 4 Dec · 20:30</div><div class="league">Bundesliga</div><div class="teams"><span class="mini-crest" style="background:#dc052d">BAY</span>Bayern Munich<br><span class="mini-crest" style="background:#005ca9">PAD</span>Paderborn</div></div>
+  </div>
+
+  <div class="chrome">
+    <div class="lens"><svg width="52" height="52" viewBox="0 0 52 52" fill="none" stroke="#f5f5f7" stroke-width="2.2" stroke-linecap="round"><circle cx="22" cy="26" r="13"/><circle cx="22" cy="26" r="4" fill="#f5f5f7" stroke="none"/><path d="M35 20 49 14M35 32 49 38"/></svg></div>
+    <div class="clock"><div class="time">11:44</div><div class="date">Friday, December 4</div></div>
+    <div class="gear"><svg width="56" height="56" viewBox="0 0 56 56" fill="none" stroke="#f5f5f7" stroke-width="2"><circle cx="28" cy="28" r="12"/><circle cx="28" cy="28" r="4" fill="#f5f5f7" stroke="none"/><path d="M28 8v6M28 42v6M8 28h6M42 28h6M14 14l4.5 4.5M37.5 37.5 42 42M42 14l-4.5 4.5M18.5 37.5 14 42"/></svg></div>
+    <div class="rail"><div class="item"><span>Apps</span><span class="dot"></span></div><div class="item"><span>Movies</span><span class="dot"></span></div><div class="item active"><span>Sports</span><span class="dot"></span></div></div>
+  </div>
+</section>
+
+<!-- 02 — Top Shelf -->
+<section class="stage ts">
+  <div class="header">
+    <div><div class="title">Sports</div><div class="meta">Highlights across the leagues you follow</div></div>
+    <div class="seg"><div class="item active">Highlights</div><div class="item">Fixtures</div></div>
+  </div>
+
+  <div class="ts-hero">
+    <div class="topline"><div class="play-badge"></div>Highlight · Premier League</div>
+    <div class="ts-score"><div class="league">Arsenal vs Manchester City</div><div class="line">Arsenal <span class="num">2 – 2</span> City</div><div class="ts-actions"><div class="blue-pill"><span class="tri"></span>Play highlights</div></div></div>
+    <div class="hero-meta">Full time · 8 min</div>
+  </div>
+
+  <div class="ts-shelf">
+    <div class="ts-card focused"><img src="../res/drawable/sport_football.jpg" alt=""><div class="copy"><div class="kicker">Premier League</div><div class="title">Arsenal 2 – 2 Man City</div></div></div>
+    <div class="ts-card"><img src="../res/drawable/sport_football3.jpg" alt=""><div class="copy"><div class="kicker">La Liga</div><div class="title">Barcelona 2 – 1 Atlético</div></div></div>
+    <div class="ts-card"><img src="../res/drawable/sport_football2.jpg" alt=""><div class="copy"><div class="kicker">Premier League</div><div class="title">Tottenham 1 – 1 Fulham</div></div></div>
+    <div class="ts-card"><img src="../res/drawable/sport_nba.jpg" alt=""><div class="copy"><div class="kicker">NBA</div><div class="title">Clippers 122 – 124 Wolves</div></div></div>
+    <div class="ts-card"><img src="../res/drawable/sport_nfl.jpg" alt=""><div class="copy"><div class="kicker">NFL</div><div class="title">Buccaneers 20 – 38 Panthers</div></div></div>
+    <div class="ts-card"><img src="../res/drawable/sport_f1.jpg" alt=""><div class="copy"><div class="kicker">Formula 1</div><div class="title">Qatar Grand Prix</div></div></div>
+  </div>
+
+  <div class="ts-fixtures">
+    <div class="ts-fix"><div class="when">Sat 5 Dec · 13:30</div><div class="teams">Chelsea – Liverpool</div><div class="comp">Premier League</div></div>
+    <div class="ts-fix"><div class="when">Tue 8 Dec · 18:45</div><div class="teams">Villarreal – Sabah Baku</div><div class="comp">Champions League</div></div>
+    <div class="ts-fix"><div class="when">Fri 4 Dec · 20:30</div><div class="teams">Bayern – Paderborn</div><div class="comp">Bundesliga</div></div>
+  </div>
+
+  <div class="chrome">
+    <div class="lens"><svg width="52" height="52" viewBox="0 0 52 52" fill="none" stroke="#f5f5f7" stroke-width="2.2" stroke-linecap="round"><circle cx="22" cy="26" r="13"/><circle cx="22" cy="26" r="4" fill="#f5f5f7" stroke="none"/><path d="M35 20 49 14M35 32 49 38"/></svg></div>
+    <div class="clock"><div class="time">11:44</div><div class="date">Friday, December 4</div></div>
+    <div class="gear"><svg width="56" height="56" viewBox="0 0 56 56" fill="none" stroke="#f5f5f7" stroke-width="2"><circle cx="28" cy="28" r="12"/><circle cx="28" cy="28" r="4" fill="#f5f5f7" stroke="none"/><path d="M28 8v6M28 42v6M8 28h6M42 28h6M14 14l4.5 4.5M37.5 37.5 42 42M42 14l-4.5 4.5M18.5 37.5 14 42"/></svg></div>
+    <div class="rail"><div class="item"><span>Apps</span><span class="dot"></span></div><div class="item"><span>Movies</span><span class="dot"></span></div><div class="item active"><span>Sports</span><span class="dot"></span></div></div>
+  </div>
+</section>
+
+<!-- 03 — Matchday -->
+<section class="stage md">
+  <div class="header">
+    <div><div class="title">Sports</div><div class="meta">Scores and the next fixtures</div></div>
+    <div class="seg"><div class="item active">All</div><div class="item">Football</div><div class="item">Basketball</div><div class="item">Motorsport</div></div>
+  </div>
+
+  <div class="md-columns">
+    <div class="md-col">
+      <div class="md-row focused">
+        <div class="row-top"><span>Premier League · Full time</span><div class="play"></div></div>
+        <div class="md-teams">
+          <div class="md-team winner"><div class="crest tot">TOT</div><span class="name">Tottenham Hotspur</span><span class="score">1</span></div>
+          <div class="md-team winner"><div class="crest ful">FUL</div><span class="name">Fulham</span><span class="score">1</span></div>
+        </div>
+      </div>
+      <div class="md-row">
+        <div class="row-top"><span>Champions League · Full time</span><div class="play"></div></div>
+        <div class="md-teams">
+          <div class="md-team"><div class="crest clb">CLB</div><span class="name">Club Brugge</span><span class="score">0</span></div>
+          <div class="md-team winner"><div class="crest liv">LIV</div><span class="name">Liverpool</span><span class="score">3</span></div>
+        </div>
+      </div>
+      <div class="md-row">
+        <div class="row-top"><span>La Liga · Full time</span><div class="play"></div></div>
+        <div class="md-teams">
+          <div class="md-team winner"><div class="crest bar">BAR</div><span class="name">Barcelona</span><span class="score">2</span></div>
+          <div class="md-team"><div class="crest atm">ATM</div><span class="name">Atlético Madrid</span><span class="score">1</span></div>
+        </div>
+      </div>
+      <div class="md-row">
+        <div class="row-top"><span>Ligue 1 · Full time</span><div class="play"></div></div>
+        <div class="md-teams">
+          <div class="md-team"><div class="crest" style="background:#1b3a8c">LYO</div><span class="name">Lyon</span><span class="score">1</span></div>
+          <div class="md-team winner"><div class="crest" style="background:#e63312;color:#fff">MON</div><span class="name">Monaco</span><span class="score">3</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="md-col">
+      <div class="md-row">
+        <div class="row-top"><span>Bundesliga · Full time</span><div class="play"></div></div>
+        <div class="md-teams">
+          <div class="md-team winner"><div class="crest bay">BAY</div><span class="name">Bayern Munich</span><span class="score">2</span></div>
+          <div class="md-team"><div class="crest pad">PAD</div><span class="name">Paderborn</span><span class="score">1</span></div>
+        </div>
+      </div>
+      <div class="md-row">
+        <div class="row-top"><span>NBA · Full time</span><div class="play"></div></div>
+        <div class="md-teams">
+          <div class="md-team"><div class="crest" style="background:#1d428a">LAC</div><span class="name">Clippers</span><span class="score">122</span></div>
+          <div class="md-team winner"><div class="crest" style="background:#236192">MIN</div><span class="name">Timberwolves</span><span class="score">124</span></div>
+        </div>
+      </div>
+      <div class="md-row">
+        <div class="row-top"><span>NFL · Full time</span><div class="play"></div></div>
+        <div class="md-teams">
+          <div class="md-team"><div class="crest" style="background:#d50a0a">TB</div><span class="name">Buccaneers</span><span class="score">20</span></div>
+          <div class="md-team winner"><div class="crest" style="background:#0085ca">CAR</div><span class="name">Panthers</span><span class="score">38</span></div>
+        </div>
+      </div>
+      <div class="md-row">
+        <div class="row-top"><span>Premier League · Full time</span><div class="play"></div></div>
+        <div class="md-teams">
+          <div class="md-team winner"><div class="crest" style="background:#95bfe5;color:#670e36">AVL</div><span class="name">Aston Villa</span><span class="score">2</span></div>
+          <div class="md-team"><div class="crest" style="background:#003399">EVE</div><span class="name">Everton</span><span class="score">1</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="md-fixtures">
+    <div class="fhead"><span>Upcoming fixtures</span><span>See all</span></div>
+    <div class="md-fixture-panel">
+      <div class="md-fixture"><div class="date"><b>Sat 5 Dec</b>13:30 CET</div><div><div class="teams">Chelsea – Liverpool</div><div class="league">Premier League</div></div></div>
+      <div class="md-fixture"><div class="date"><b>Tue 8 Dec</b>18:45 CET</div><div><div class="teams">Villarreal – Sabah Baku</div><div class="league">Champions League</div></div></div>
+      <div class="md-fixture"><div class="date"><b>Fri 4 Dec</b>20:30 CET</div><div><div class="teams">Bayern Munich – Paderborn</div><div class="league">Bundesliga</div></div></div>
+    </div>
+  </div>
+
+  <div class="chrome">
+    <div class="lens"><svg width="52" height="52" viewBox="0 0 52 52" fill="none" stroke="#f5f5f7" stroke-width="2.2" stroke-linecap="round"><circle cx="22" cy="26" r="13"/><circle cx="22" cy="26" r="4" fill="#f5f5f7" stroke="none"/><path d="M35 20 49 14M35 32 49 38"/></svg></div>
+    <div class="clock"><div class="time">11:44</div><div class="date">Friday, December 4</div></div>
+    <div class="gear"><svg width="56" height="56" viewBox="0 0 56 56" fill="none" stroke="#f5f5f7" stroke-width="2"><circle cx="28" cy="28" r="12"/><circle cx="28" cy="28" r="4" fill="#f5f5f7" stroke="none"/><path d="M28 8v6M28 42v6M8 28h6M42 28h6M14 14l4.5 4.5M37.5 37.5 42 42M42 14l-4.5 4.5M18.5 37.5 14 42"/></svg></div>
+    <div class="rail"><div class="item"><span>Apps</span><span class="dot"></span></div><div class="item"><span>Movies</span><span class="dot"></span></div><div class="item active"><span>Sports</span><span class="dot"></span></div></div>
+  </div>
+</section>
+
+</body>
+</html>

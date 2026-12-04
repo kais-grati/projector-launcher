@@ -1,11 +1,28 @@
 #!/bin/bash
 set -euo pipefail
-SDK=/home/kais/tools/android-sdk
-BT=$SDK/build-tools/35.0.0
-JAR=$SDK/platforms/android-35/android.jar
-JDK=$(ls -d /home/kais/tools/jdk-17* | head -1)
+
+ROOT="$(cd "$(dirname "$0")" && pwd)"
+cd "$ROOT"
+
+SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/tools/android-sdk}}"
+BT="$SDK/build-tools/35.0.0"
+JAR="$SDK/platforms/android-35/android.jar"
+
+JDK="$(ls -d "$HOME"/tools/jdk-17* 2>/dev/null | head -1 || true)"
+if [ -z "$JDK" ] && [ -n "${JAVA_HOME:-}" ] && [ -x "$JAVA_HOME/bin/javac" ]; then
+  JDK="$JAVA_HOME"
+fi
+
+if [ -z "$JDK" ] || [ ! -x "$JDK/bin/javac" ]; then
+  echo "JDK 17 not found. Set JAVA_HOME or install it under $HOME/tools." >&2
+  exit 1
+fi
+if [ ! -x "$BT/aapt2" ]; then
+  echo "Android SDK not found at $SDK (build-tools 35.0.0 required)." >&2
+  exit 1
+fi
+
 export PATH="$JDK/bin:$PATH"
-cd /home/kais/projector-home
 
 rm -rf build
 mkdir -p build/compiled build/gen build/classes build/dex
@@ -16,18 +33,30 @@ $BT/aapt2 link -o build/base.apk -I "$JAR" --manifest AndroidManifest.xml \
   -A assets \
   --version-code 1 --version-name 1.0 build/compiled/res.zip
 
-# The Jellyfin token is kept out of git in secrets.properties.
-SECRETS=secrets.properties
-TOKEN=""
-if [ -f "$SECRETS" ]; then
-  TOKEN=$(sed -n 's/^jellyfin\.token=//p' "$SECRETS" | head -n 1)
-fi
+# Local configuration is kept out of git in secrets.properties.
+SECRETS="$ROOT/secrets.properties"
+get_secret() {
+  [ -f "$SECRETS" ] || return 0
+  sed -n "s/^$1=//p" "$SECRETS" | head -n 1
+}
+
+TOKEN="$(get_secret jellyfin.token)"
+URL="$(get_secret jellyfin.url)"
+USER="$(get_secret jellyfin.user)"
+LIBRARY="$(get_secret jellyfin.library)"
+
+[ -n "$URL" ] || URL="http://localhost:8096"
+while [ "${URL%/}" != "$URL" ]; do URL="${URL%/}"; done
+
 mkdir -p build/gen/com/projectorhome
 cat > build/gen/com/projectorhome/Secrets.java <<EOF
 package com.projectorhome;
 
 final class Secrets {
     static final String JELLYFIN_TOKEN = "${TOKEN}";
+    static final String JELLYFIN_URL = "${URL}";
+    static final String JELLYFIN_USER = "${USER}";
+    static final String JELLYFIN_LIBRARY = "${LIBRARY}";
 }
 EOF
 
@@ -42,7 +71,7 @@ cd build
 zip -q -j base.apk dex/classes.dex
 $BT/zipalign -f 4 base.apk aligned.apk
 
-KS=/home/kais/projector-home/debug.keystore
+KS="$ROOT/debug.keystore"
 if [ ! -f "$KS" ]; then
   keytool -genkeypair -keystore "$KS" -storepass android -alias androiddebugkey \
     -keypass android -dname "CN=Android Debug,O=Android,C=US" \
@@ -51,4 +80,4 @@ fi
 $BT/apksigner sign --ks "$KS" --ks-pass pass:android --key-pass pass:android \
   --out app.apk aligned.apk
 
-echo "built: /home/kais/projector-home/build/app.apk"
+echo "built: $ROOT/build/app.apk"

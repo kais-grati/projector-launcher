@@ -6,3 +6,8 @@ debug.keystore
 .idea/
 .DS_Store
 *.log
+
+# Local working notes and intermediate video cuts.
+HANDOFF.md
+design/*.mp4
+!design/launcher-tour.mp4
