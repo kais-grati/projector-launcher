@@ -158,6 +158,7 @@ final class AppGlyph extends View {
             case TWITCH: return 0xFF9146FF;
             case BROWSER: return 0xFF2D7FF9;
             case PRIME: return 0xFF00A8E1;
+            case APPS: return 0xFFE5E5EA;
             default: return 0xFF2A323C;
         }
     }
@@ -166,7 +167,7 @@ final class AppGlyph extends View {
         switch (kind) {
             case SPOTIFY: return 0xFF07130B;
             case TWITCH: return 0xFFF7F4FF;
-            case APPS: return 0xFFE9F1F6;
+            case APPS: return 0xFF1C1C1E;
             default: return 0xFFF4F8FC;
         }
     }

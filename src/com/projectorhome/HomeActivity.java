@@ -65,7 +65,11 @@ public class HomeActivity extends Activity {
     private LinearLayout allAppsPanel;
     private GridLayout allAppsGrid;
     private View allAppsTile;
-    private TextView allAppsName, allAppsRole;
+    private AppDeck appDeck;
+    private final List<View> deckItems = new ArrayList<>();
+    private View appShelf;
+    private TextView appShelfName, appShelfRole, appShelfAction;
+    private AppEntry focusedApp;
     private boolean allAppsOpen;
     private ValueAnimator allAppsAnim;
     private PerfWidget perfWidget;
@@ -461,30 +465,55 @@ public class HomeActivity extends Activity {
 
         appWallContainer.setClipChildren(false);
         wall.setClipChildren(false);
+        deckItems.clear();
 
-        for (int r = 0; r < 2; r++) {
-            LinearLayout row = new LinearLayout(this);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setClipChildren(false);
-            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, dp(144));
-            if (r > 0) rlp.topMargin = dp(19);
-            wall.addView(row, rlp);
-            for (int c = 0; c < 3; c++) {
-                int index = r * 3 + c;
-                View tile;
-                if (index < tiles.size()) {
-                    tile = buildTile(tiles.get(index));
-                    tile.setTag(tiles.get(index));
-                } else {
-                    tile = new View(this);
+        appDeck = new AppDeck(this);
+        LinearLayout.LayoutParams deckLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(222));
+        deckLp.topMargin = dp(2);
+        wall.addView(appDeck, deckLp);
+
+        for (int i = 0; i < tiles.size(); i++) {
+            AppEntry app = tiles.get(i);
+            DeckItem item = new DeckItem(this, app);
+            appDeck.addView(item, new ViewGroup.LayoutParams(dp(168), dp(168)));
+            deckItems.add(item);
+            if (app.allApps) allAppsTile = item;
+            final int index = i;
+            item.setOnClickListener(v -> {
+                if (app.allApps) toggleAllApps();
+                else launch(app);
+            });
+            item.setOnFocusChangeListener((v, has) -> {
+                item.setFocused(has);
+                if (has) {
+                    appDeck.focus(index, true);
+                    showAppInfo(app);
+                    lastAppFocus = v;
+                    ambient.glow(app.glow);
                 }
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(144), 1f);
-                lp.leftMargin = c == 0 ? 0 : dp(10);
-                lp.rightMargin = c == 2 ? 0 : dp(10);
-                row.addView(tile, lp);
-            }
+            });
         }
+
+        for (View item : deckItems) item.setId(View.generateViewId());
+        for (int i = 0; i < deckItems.size(); i++) {
+            int prev = (i + deckItems.size() - 1) % deckItems.size();
+            int next = (i + 1) % deckItems.size();
+            deckItems.get(i).setNextFocusLeftId(deckItems.get(prev).getId());
+            deckItems.get(i).setNextFocusRightId(deckItems.get(next).getId());
+        }
+
+        appShelf = buildAppShelf();
+        LinearLayout.LayoutParams shelfLp = new LinearLayout.LayoutParams(dp(320),
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        shelfLp.gravity = Gravity.CENTER_HORIZONTAL;
+        wall.addView(appShelf, shelfLp);
+
+        perfWidget = new PerfWidget(this);
+        LinearLayout.LayoutParams perfLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        perfLp.topMargin = dp(12);
+        wall.addView(perfWidget, perfLp);
 
         allAppsPanel = new LinearLayout(this);
         allAppsPanel.setOrientation(LinearLayout.VERTICAL);
@@ -504,92 +533,68 @@ public class HomeActivity extends Activity {
         glp.gravity = Gravity.CENTER_HORIZONTAL;
         allAppsPanel.addView(allAppsGrid, glp);
 
-        perfWidget = new PerfWidget(this);
-        LinearLayout.LayoutParams perfLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        perfLp.topMargin = dp(16);
-        wall.addView(perfWidget, perfLp);
+        showAppInfo(tiles.get(0));
     }
 
-    private View buildTile(AppEntry app) {
-        FrameLayout tile = new FrameLayout(this);
-        tile.setFocusable(true);
-        FocusBg bg = new FocusBg(app.tint, density, 11.5f, true);
-        tile.setBackground(bg);
-        tile.setClipToOutline(true);
-        tile.setPadding(dp(18), dp(18), dp(18), dp(16));
+    private View buildAppShelf() {
+        LinearLayout shelf = new LinearLayout(this);
+        shelf.setOrientation(LinearLayout.VERTICAL);
+        shelf.setPadding(dp(16), dp(12), dp(16), dp(12));
+        shelf.setBackground(rounded(0x14FFFFFF, 28, 0x1FFFFFFF, 1));
+        shelf.setElevation(dp(6));
+        shelf.setClipChildren(false);
+        shelf.setFocusable(false);
+        shelf.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
 
-        View glyph;
-        if ("com.amazon.amazonvideo.livingroom".equals(app.pkg) && app.icon != null) {
-            ImageView prime = new ImageView(this);
-            prime.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            prime.setImageDrawable(app.icon);
-            glyph = prime;
-        } else {
-            glyph = new AppGlyph(this, app.glyphKind, false);
-        }
-        tile.addView(glyph, new FrameLayout.LayoutParams(dp(50), dp(50),
-                Gravity.START | Gravity.TOP));
+        appShelfName = new TextView(this);
+        appShelfName.setTextColor(BONE);
+        appShelfName.setTextSize(TypedValue.COMPLEX_UNIT_SP, 24);
+        appShelfName.setTypeface(Ui.font(this, 600));
+        appShelfName.setLetterSpacing(-.03f);
+        appShelfName.setSingleLine(true);
+        appShelfName.setEllipsize(TextUtils.TruncateAt.END);
+        shelf.addView(appShelfName);
 
-        final View ghost;
-        if ("com.amazon.amazonvideo.livingroom".equals(app.pkg) && app.icon != null) {
-            ImageView primeGhost = new ImageView(this);
-            primeGhost.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            primeGhost.setImageDrawable(app.icon);
-            primeGhost.setAlpha(.16f);
-            ghost = primeGhost;
-        } else {
-            AppGlyph mark = new AppGlyph(this, app.glyphKind, true);
-            mark.setAlpha(.16f);
-            ghost = mark;
-        }
-        FrameLayout.LayoutParams gh = new FrameLayout.LayoutParams(dp(79), dp(79),
-                Gravity.END | Gravity.TOP);
-        tile.addView(ghost, gh);
+        appShelfRole = new TextView(this);
+        appShelfRole.setTextColor(MUTED);
+        appShelfRole.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9.5f);
+        appShelfRole.setTypeface(Ui.font(this, 500));
+        appShelfRole.setSingleLine(true);
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rlp.topMargin = dp(3);
+        shelf.addView(appShelfRole, rlp);
 
-        LinearLayout text = new LinearLayout(this);
-        text.setOrientation(LinearLayout.VERTICAL);
-        text.setGravity(Gravity.BOTTOM);
-        TextView name = new TextView(this);
-        name.setText(app.label);
-        name.setTextColor(BONE);
-        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
-        name.setTypeface(Ui.font(this, 600));
-        name.setLetterSpacing(-.02f);
-        name.setSingleLine(true);
-        name.setEllipsize(TextUtils.TruncateAt.END);
-        TextView role = new TextView(this);
-        role.setText(app.role);
-        role.setTextColor(MUTED);
-        role.setTextSize(TypedValue.COMPLEX_UNIT_SP, 8.5f);
-        role.setTypeface(Ui.font(this, 500));
-        text.addView(name);
-        text.addView(role);
-        tile.addView(text, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-                Gravity.BOTTOM));
+        appShelfAction = new TextView(this);
+        appShelfAction.setText("Open");
+        appShelfAction.setTextColor(0xFFFFFFFF);
+        appShelfAction.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9);
+        appShelfAction.setTypeface(Ui.font(this, 600));
+        appShelfAction.setFocusable(false);
+        appShelfAction.setGravity(Gravity.CENTER);
+        appShelfAction.setPadding(dp(12), dp(5), dp(12), dp(5));
+        appShelfAction.setBackground(rounded(0xFF0A84FF, 99, 0, 0));
+        LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        alp.topMargin = dp(10);
+        shelf.addView(appShelfAction, alp);
 
-        if (app.allApps) {
-            allAppsTile = tile;
-            allAppsName = name;
-            allAppsRole = role;
-        }
+        shelf.setOnClickListener(v -> openFocusedApp());
+        appShelfAction.setOnClickListener(v -> openFocusedApp());
+        return shelf;
+    }
 
-        tile.setOnClickListener(v -> {
-            if (app.allApps) toggleAllApps();
-            else launch(app);
-        });
-        tile.setOnFocusChangeListener((v, has) -> {
-            bg.setFocused(has);
-            ghost.animate().alpha(has ? .23f : .16f).setDuration(160).start();
-            v.animate().scaleX(has ? 1.025f : 1f).scaleY(has ? 1.025f : 1f)
-                    .translationY(has ? -dp(3) : 0).setDuration(160).start();
-            if (has) {
-                lastAppFocus = v;
-                ambient.glow(app.glow);
-            }
-        });
-        return tile;
+    private void showAppInfo(AppEntry app) {
+        focusedApp = app;
+        if (appShelfName != null) appShelfName.setText(app.label);
+        if (appShelfRole != null) appShelfRole.setText(app.role);
+        if (appShelfAction != null) appShelfAction.setText(app.allApps ? "Browse" : "Open");
+    }
+
+    private void openFocusedApp() {
+        if (focusedApp == null) return;
+        if (focusedApp.allApps) toggleAllApps();
+        else launch(focusedApp);
     }
 
     private int glyphFor(String pkg) {
@@ -666,8 +671,6 @@ public class HomeActivity extends Activity {
         if (allAppsGrid == null || allAppsGrid.getChildCount() == 0) return;
         if (allAppsAnim != null) return;
         allAppsOpen = true;
-        if (allAppsName != null) allAppsName.setText("Show less");
-        if (allAppsRole != null) allAppsRole.setText("Back to favorites");
 
         int width = Math.max(dp(200), scrollContent.getWidth() - dp(80));
         allAppsPanel.getLayoutParams().height = 0;
@@ -717,9 +720,8 @@ public class HomeActivity extends Activity {
     private void collapseAllApps() {
         if (!allAppsOpen) return;
         allAppsOpen = false;
-        if (allAppsName != null) allAppsName.setText("All apps");
-        if (allAppsRole != null) allAppsRole.setText("Everything installed");
         if (allAppsTile != null) allAppsTile.requestFocus();
+        scrollView.smoothTo(0);
         if (allAppsAnim != null) {
             allAppsAnim.cancel();
             allAppsAnim = null;
@@ -767,12 +769,7 @@ public class HomeActivity extends Activity {
     }
 
     private void focusFirstTile() {
-        ViewGroup wall = (ViewGroup) appWallContainer.getChildAt(0);
-        if (wall == null) return;
-        ViewGroup row = (ViewGroup) wall.getChildAt(0);
-        if (row == null) return;
-        View first = row.getChildAt(0);
-        if (first != null) first.requestFocus();
+        if (!deckItems.isEmpty()) deckItems.get(0).requestFocus();
     }
 
     private void launch(AppEntry app) {
@@ -888,6 +885,126 @@ public class HomeActivity extends Activity {
                 }
             }
             return super.computeScrollDeltaToGetChildRectOnScreen(rect);
+        }
+    }
+
+    /** Horizontal cover-flow deck. Items are laid out in a strip for focus search,
+     *  then fanned with translation/scale so the focused app sits at the centre. */
+    private class AppDeck extends ViewGroup {
+        private int focusIndex;
+
+        AppDeck(Context context) {
+            super(context);
+            setClipChildren(false);
+            setClipToPadding(false);
+        }
+
+        @Override protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+            int width = MeasureSpec.getSize(widthMeasureSpec);
+            int height = dp(222);
+            setMeasuredDimension(resolveSize(width, widthMeasureSpec),
+                    resolveSize(height, heightMeasureSpec));
+            int childSize = dp(168);
+            int spec = MeasureSpec.makeMeasureSpec(childSize, MeasureSpec.EXACTLY);
+            for (int i = 0; i < getChildCount(); i++) {
+                getChildAt(i).measure(spec, spec);
+            }
+        }
+
+        @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
+            int count = getChildCount();
+            if (count == 0) return;
+            int base = dp(132);
+            int childSize = dp(168);
+            int total = count * base;
+            int start = (getWidth() - total) / 2;
+            for (int i = 0; i < count; i++) {
+                int left = start + i * base;
+                getChildAt(i).layout(left, 0, left + childSize, childSize);
+            }
+            arrange(false);
+        }
+
+        void focus(int index, boolean animate) {
+            if (index < 0 || index >= getChildCount()) return;
+            focusIndex = index;
+            arrange(animate);
+        }
+
+        private int offset(int index) {
+            int d = index - focusIndex;
+            int count = getChildCount();
+            while (d < -2) d += count;
+            while (d > 3) d -= count;
+            return d;
+        }
+
+        private void arrange(boolean animate) {
+            if (getWidth() == 0) return;
+            int center = getWidth() / 2;
+            for (int i = 0; i < getChildCount(); i++) {
+                View child = getChildAt(i);
+                int d = offset(i);
+                int ad = Math.abs(d);
+                float scale = d == 0 ? 1.12f : ad == 1 ? .78f : ad == 2 ? .64f : .54f;
+                int offset = d == 0 ? 0 : ad == 1 ? dp(105) : ad == 2 ? dp(205) : dp(295);
+                float targetCenter = center + (d > 0 ? offset : -offset);
+                float baseCenter = child.getLeft() + child.getWidth() / 2f;
+                float tx = targetCenter - baseCenter;
+                float ty = ad * dp(18);
+                float alpha = d == 0 ? 1f : ad == 1 ? .72f : ad == 2 ? .48f : .32f;
+                if (animate) {
+                    child.animate().translationX(tx).translationY(ty)
+                            .scaleX(scale).scaleY(scale).alpha(alpha)
+                            .setDuration(250)
+                            .setInterpolator(new DecelerateInterpolator(1.6f)).start();
+                } else {
+                    child.setTranslationX(tx);
+                    child.setTranslationY(ty);
+                    child.setScaleX(scale);
+                    child.setScaleY(scale);
+                    child.setAlpha(alpha);
+                }
+                child.setTranslationZ(d == 0 ? dp(8) : 0);
+            }
+        }
+    }
+
+    private class DeckItem extends FrameLayout {
+        final AppEntry app;
+        final GradientDrawable ring;
+
+        DeckItem(Context context, AppEntry app) {
+            super(context);
+            this.app = app;
+            setFocusable(true);
+            setClickable(true);
+            setClipChildren(false);
+            setContentDescription(app.label);
+            setPadding(dp(3), dp(3), dp(3), dp(3));
+
+            ring = new GradientDrawable();
+            ring.setColor(0x00000000);
+            ring.setCornerRadius(dp(40));
+            ring.setStroke(0, 0x00000000);
+            setBackground(ring);
+
+            View icon;
+            if ("com.amazon.amazonvideo.livingroom".equals(app.pkg) && app.icon != null) {
+                ImageView prime = new ImageView(context);
+                prime.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                prime.setImageDrawable(app.icon);
+                icon = prime;
+            } else {
+                icon = new AppGlyph(context, app.glyphKind, false);
+            }
+            addView(icon, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        }
+
+        void setFocused(boolean focused) {
+            ring.setStroke(focused ? dp(3) : 0, focused ? 0xE6FFFFFF : 0x00000000);
+            setElevation(focused ? dp(12) : 0);
         }
     }
 
