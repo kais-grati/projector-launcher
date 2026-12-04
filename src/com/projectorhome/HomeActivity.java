@@ -165,6 +165,13 @@ public class HomeActivity extends Activity {
         root.addView(topScrim, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(90), Gravity.TOP));
 
+        // Opaque under the chrome: when the Movies section scrolls up, the last app-wall
+        // content (System widget) must not peek above the Movies header.
+        View topMask = new View(this);
+        topMask.setBackgroundColor(BG);
+        root.addView(topMask, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(88), Gravity.TOP));
+
         topBar = buildTopBar();
         root.addView(topBar, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(110)));
@@ -843,7 +850,7 @@ public class HomeActivity extends Activity {
             int start = getScrollY();
             if (start == y) return;
             scrollAnim = ValueAnimator.ofInt(start, y);
-            scrollAnim.setDuration(220);
+            scrollAnim.setDuration(180);
             scrollAnim.setInterpolator(new DecelerateInterpolator(1.5f));
             scrollAnim.addUpdateListener(a -> scrollTo(0, (Integer) a.getAnimatedValue()));
             scrollAnim.start();

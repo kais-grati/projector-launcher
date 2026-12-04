@@ -1,26 +1,26 @@
 package com.projectorhome;
 
-import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RadialGradient;
 import android.graphics.Shader;
+import android.util.SparseArray;
 import android.view.View;
 
 /**
- * The ambient wash is pre-rendered into a small bitmap and cross-faded on color change.
- * Drawing full-screen radial-gradient shaders every frame was a large part of the GPU load.
+ * The ambient wash is pre-rendered into a small bitmap and cached per color. Switching
+ * colors is an instant swap: a full-screen two-bitmap crossfade was a large GPU cost.
  */
 final class AmbientView extends View {
     private static final int W = 320, H = 180;
 
     private final Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG);
+    private final SparseArray<Bitmap> cache = new SparseArray<>();
     private Bitmap current, previous;
     private float currentAlpha = 1f, previousAlpha;
     private int color = Ui.AMBIENT;
-    private ValueAnimator anim;
 
     AmbientView(Context context) {
         super(context);
@@ -30,20 +30,16 @@ final class AmbientView extends View {
     void glow(int target) {
         if (target == color) return;
         color = target;
-        previous = current;
-        current = render(target);
-        previousAlpha = 1f;
-        currentAlpha = 0f;
-        if (anim != null) anim.cancel();
-        anim = ValueAnimator.ofFloat(0f, 1f);
-        anim.setDuration(500);
-        anim.addUpdateListener(a -> {
-            float t = (Float) a.getAnimatedValue();
-            previousAlpha = 1f - t;
-            currentAlpha = t;
-            invalidate();
-        });
-        anim.start();
+        Bitmap cached = cache.get(target);
+        if (cached == null) {
+            cached = render(target);
+            cache.put(target, cached);
+        }
+        previous = null;
+        previousAlpha = 0f;
+        current = cached;
+        currentAlpha = 1f;
+        invalidate();
     }
 
     private Bitmap render(int color) {
