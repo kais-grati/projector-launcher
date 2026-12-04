@@ -531,8 +531,18 @@ public class HomeActivity extends Activity {
         tile.addView(glyph, new FrameLayout.LayoutParams(dp(50), dp(50),
                 Gravity.START | Gravity.TOP));
 
-        AppGlyph ghost = new AppGlyph(this, app.glyphKind, true);
-        ghost.setAlpha(.16f);
+        final View ghost;
+        if ("com.amazon.amazonvideo.livingroom".equals(app.pkg) && app.icon != null) {
+            ImageView primeGhost = new ImageView(this);
+            primeGhost.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            primeGhost.setImageDrawable(app.icon);
+            primeGhost.setAlpha(.16f);
+            ghost = primeGhost;
+        } else {
+            AppGlyph mark = new AppGlyph(this, app.glyphKind, true);
+            mark.setAlpha(.16f);
+            ghost = mark;
+        }
         FrameLayout.LayoutParams gh = new FrameLayout.LayoutParams(dp(79), dp(79),
                 Gravity.END | Gravity.TOP);
         tile.addView(ghost, gh);
