@@ -311,7 +311,10 @@ public class SportsCarousel extends LinearLayout {
                 ImageView art = null;
                 if (!items.get(i).tennis) {
                     View first = ((ViewGroup) card).getChildAt(0);
-                    if (first instanceof ImageView) art = (ImageView) first;
+                    if (first instanceof ViewGroup) {
+                        View inner = ((ViewGroup) first).getChildAt(0);
+                        if (inner instanceof ImageView) art = (ImageView) inner;
+                    }
                 }
                 cardArts.add(art);
                 card.setTag(index);
@@ -336,6 +339,8 @@ public class SportsCarousel extends LinearLayout {
                     return false;
                 });
                 card.setOnFocusChangeListener((v, has) -> {
+                    GradientDrawable shape = (GradientDrawable) v.getBackground();
+                    shape.setStroke(has ? dp(2) : 1, has ? ACCENT : 0x1AEEF4F8);
                     if (has) {
                         if (glow != null) glow.set(items.get(index % items.size()).glow);
                         select(index);
@@ -351,35 +356,44 @@ public class SportsCarousel extends LinearLayout {
         FrameLayout card = new FrameLayout(getContext());
         card.setFocusable(true);
         card.setClipChildren(true);
-        FocusBg ring = new FocusBg(0, getResources().getDisplayMetrics().density,
-                11.5f, false);
-        card.setForeground(ring);
+        card.setClipToOutline(true);
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(0xFF0A0E13);
         bg.setCornerRadius(dp(11));
+        bg.setStroke(1, 0x1AEEF4F8);
         card.setBackground(bg);
+        card.setPadding(dp(2), dp(2), dp(2), dp(2));
+
+        FrameLayout artFrame = new FrameLayout(getContext());
+        artFrame.setClipChildren(true);
+        GradientDrawable artBg = new GradientDrawable();
+        artBg.setColor(0xFF0A0E13);
+        artBg.setCornerRadius(dp(9));
+        artFrame.setBackground(artBg);
+        artFrame.setClipToOutline(true);
 
         if (item.tennis) {
             View art = new View(getContext());
             GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
                     new int[]{0xFF1E5A36, 0xFF07130D});
             art.setBackground(g);
-            card.addView(art, match());
+            artFrame.addView(art, match());
             TennisView ball = new TennisView(getContext());
             FrameLayout.LayoutParams blp = new FrameLayout.LayoutParams(dp(110), dp(110),
                     Gravity.CENTER);
-            card.addView(ball, blp);
+            artFrame.addView(ball, blp);
         } else {
             ImageView art = new ImageView(getContext());
             art.setScaleType(ImageView.ScaleType.CENTER_CROP);
             art.setImageBitmap(cardBitmap(item));
-            card.addView(art, match());
+            artFrame.addView(art, match());
         }
 
         View shade = new View(getContext());
         shade.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,
                 new int[]{0xE607090D, 0x3307090D, 0x0007090D}));
-        card.addView(shade, match());
+        artFrame.addView(shade, match());
+        card.addView(artFrame, match());
 
         LinearLayout copy = new LinearLayout(getContext());
         copy.setOrientation(LinearLayout.VERTICAL);
