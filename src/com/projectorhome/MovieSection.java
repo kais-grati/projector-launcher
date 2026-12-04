@@ -230,10 +230,12 @@ public class MovieSection extends FrameLayout {
     private View buildFeature(Jellyfin.Movie movie) {
         FrameLayout hero = new FrameLayout(getContext());
         hero.setClipChildren(true);
+        final FocusBg ring = new FocusBg(ACCENT, getResources().getDisplayMetrics().density,
+                12f, false, true);
+        hero.setForeground(ring);
         final GradientDrawable bg = new GradientDrawable();
         bg.setColor(STAGE);
         bg.setCornerRadius(dp(12));
-        bg.setStroke(1, 0x17EEF4F8);
         hero.setBackground(bg);
         hero.setPadding(dp(2), dp(2), dp(2), dp(2));
 
@@ -333,7 +335,7 @@ public class MovieSection extends FrameLayout {
         wrap.setOnClickListener(v -> play(movie));
         wrap.setOnFocusChangeListener((v, has) -> {
             heroPaused = has;
-            bg.setStroke(has ? dp(2) : 1, has ? ACCENT : 0x17EEF4F8);
+            ring.setFocused(has);
             if (has) setBackdrop(movie.backdropUrl());
             hero.animate().scaleX(has ? FOCUS_SCALE : 1f).scaleY(has ? FOCUS_SCALE : 1f)
                     .setDuration(FOCUS_DURATION).start();
@@ -368,10 +370,12 @@ public class MovieSection extends FrameLayout {
         FrameLayout card = new FrameLayout(getContext());
         card.setFocusable(true);
         card.setClipChildren(true);
+        final FocusBg ring = new FocusBg(ACCENT, getResources().getDisplayMetrics().density,
+                10f, false, true);
+        card.setForeground(ring);
         final GradientDrawable bg = new GradientDrawable();
         bg.setColor(STAGE);
         bg.setCornerRadius(dp(10));
-        bg.setStroke(1, 0x17EEF4F8);
         card.setBackground(bg);
         card.setPadding(dp(2), dp(2), dp(2), dp(2));
 
@@ -417,7 +421,7 @@ public class MovieSection extends FrameLayout {
 
         card.setOnClickListener(v -> play(movie));
         card.setOnFocusChangeListener((v, has) -> {
-            bg.setStroke(has ? dp(2) : 1, has ? ACCENT : 0x17EEF4F8);
+            ring.setFocused(has);
             if (has) setBackdrop(movie.backdropUrl());
             v.animate().scaleX(has ? FOCUS_SCALE : 1f).scaleY(has ? FOCUS_SCALE : 1f)
                     .setDuration(FOCUS_DURATION).start();
@@ -476,10 +480,12 @@ public class MovieSection extends FrameLayout {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setFocusable(true);
+        final FocusBg ring = new FocusBg(ACCENT, getResources().getDisplayMetrics().density,
+                8f, false, true);
+        row.setForeground(ring);
         final GradientDrawable bg = new GradientDrawable();
         bg.setColor(STAGE);
         bg.setCornerRadius(dp(8));
-        bg.setStroke(1, 0x17EEF4F8);
         row.setBackground(bg);
         row.setPadding(dp(2), dp(2), dp(2), dp(2));
 
@@ -515,7 +521,7 @@ public class MovieSection extends FrameLayout {
 
         row.setOnClickListener(v -> play(movie));
         row.setOnFocusChangeListener((v, has) -> {
-            bg.setStroke(has ? dp(2) : 1, has ? ACCENT : 0x17EEF4F8);
+            ring.setFocused(has);
             if (has) setBackdrop(movie.backdropUrl());
             v.animate().scaleX(has ? FOCUS_SCALE : 1f).scaleY(has ? FOCUS_SCALE : 1f)
                     .setDuration(FOCUS_DURATION).start();
@@ -562,10 +568,12 @@ public class MovieSection extends FrameLayout {
 
         FrameLayout poster = new FrameLayout(getContext());
         poster.setClipChildren(true);
+        final FocusBg ring = new FocusBg(ACCENT, getResources().getDisplayMetrics().density,
+                9f, false, true);
+        poster.setForeground(ring);
         final GradientDrawable bg = new GradientDrawable();
         bg.setColor(STAGE);
         bg.setCornerRadius(dp(9));
-        bg.setStroke(1, 0x17EEF4F8);
         poster.setBackground(bg);
         poster.setPadding(dp(2), dp(2), dp(2), dp(2));
 
@@ -601,7 +609,7 @@ public class MovieSection extends FrameLayout {
 
         col.setOnClickListener(v -> play(movie));
         col.setOnFocusChangeListener((v, has) -> {
-            bg.setStroke(has ? dp(2) : 1, has ? ACCENT : 0x17EEF4F8);
+            ring.setFocused(has);
             if (has) setBackdrop(movie.backdropUrl());
             poster.animate().scaleX(has ? FOCUS_SCALE : 1f).scaleY(has ? FOCUS_SCALE : 1f)
                     .setDuration(FOCUS_DURATION).start();
