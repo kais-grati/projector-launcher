@@ -519,7 +519,15 @@ public class HomeActivity extends Activity {
         tile.setClipToOutline(true);
         tile.setPadding(dp(18), dp(18), dp(18), dp(16));
 
-        AppGlyph glyph = new AppGlyph(this, app.glyphKind, false);
+        View glyph;
+        if ("com.amazon.amazonvideo.livingroom".equals(app.pkg) && app.icon != null) {
+            ImageView prime = new ImageView(this);
+            prime.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            prime.setImageDrawable(app.icon);
+            glyph = prime;
+        } else {
+            glyph = new AppGlyph(this, app.glyphKind, false);
+        }
         tile.addView(glyph, new FrameLayout.LayoutParams(dp(50), dp(50),
                 Gravity.START | Gravity.TOP));
 
