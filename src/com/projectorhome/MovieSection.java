@@ -4,17 +4,14 @@ import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
-import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Rect;
-import android.graphics.Shader;
 import android.graphics.RectF;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.TextUtils;
-import android.util.LruCache;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -26,8 +23,6 @@ import android.widget.TextView;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 public class MovieSection extends FrameLayout {
     private static final int BONE = Ui.BONE;
@@ -54,12 +49,6 @@ public class MovieSection extends FrameLayout {
     private FocusRingView focusRing;
     private final List<Jellyfin.Movie> heroMovies = new ArrayList<>();
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private final ExecutorService blurPool = Executors.newSingleThreadExecutor();
-    private final LruCache<String, Bitmap> backdropCache = new LruCache<String, Bitmap>(6) {
-        @Override protected int sizeOf(String key, Bitmap value) {
-            return value.getByteCount();
-        }
-    };
     private final Runnable heroRotator = new Runnable() {
         @Override public void run() { rotateHero(); }
     };
@@ -67,6 +56,7 @@ public class MovieSection extends FrameLayout {
     public MovieSection(Context context) {
         super(context);
         setClipChildren(true);
+        setAlpha(0f);
 
         backdropA = new ImageView(context);
         backdropA.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -85,6 +75,11 @@ public class MovieSection extends FrameLayout {
         backdropB.setScaleX(7.5f);
         backdropB.setScaleY(7.5f);
         addView(backdropB, new LayoutParams(320, 180, Gravity.TOP | Gravity.START));
+
+        View scrim = new View(context);
+        scrim.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{0xCC07090D, 0xB307090D, 0xF207090D}));
+        addView(scrim, match());
 
         content = new LinearLayout(context);
         content.setOrientation(LinearLayout.VERTICAL);
@@ -120,6 +115,8 @@ public class MovieSection extends FrameLayout {
         if (active == value) return;
         active = value;
         if (!value) hideRing();
+        animate().cancel();
+        animate().alpha(value ? 1f : 0f).setDuration(value ? 170 : 120).start();
     }
 
     /** Scroll target used by the home scroller to keep chrome and captions visible. */
@@ -130,10 +127,6 @@ public class MovieSection extends FrameLayout {
             return Math.max(0, sectionTop - dp(TOP_INSET));
         }
         return Math.max(0, rect.top - dp(RECENT_TOP_INSET));
-    }
-
-    private static void setPathClip(View v, boolean on) {
-        if (v instanceof RoundClipFrame) ((RoundClipFrame) v).setPathClip(on);
     }
 
     private void showRing(View card, float radiusDp) {
@@ -256,6 +249,10 @@ public class MovieSection extends FrameLayout {
     private View buildFeature(Jellyfin.Movie movie) {
         FrameLayout hero = new FrameLayout(getContext());
         hero.setClipChildren(true);
+        final GradientDrawable bg = new GradientDrawable();
+        bg.setColor(STAGE);
+        bg.setCornerRadius(dp(12));
+        hero.setBackground(bg);
         hero.setPadding(dp(2), dp(2), dp(2), dp(2));
 
         FrameLayout artFrame = new RoundClipFrame(getContext(), 10f);
@@ -358,8 +355,6 @@ public class MovieSection extends FrameLayout {
             } else {
                 hideRing();
             }
-            setPathClip(artFrame, has);
-            setPathClip(posterFrame, has);
             hero.animate().scaleX(has ? FOCUS_SCALE : 1f).scaleY(has ? FOCUS_SCALE : 1f)
                     .setDuration(FOCUS_DURATION).start();
         });
@@ -393,6 +388,10 @@ public class MovieSection extends FrameLayout {
         FrameLayout card = new FrameLayout(getContext());
         card.setFocusable(true);
         card.setClipChildren(true);
+        final GradientDrawable bg = new GradientDrawable();
+        bg.setColor(STAGE);
+        bg.setCornerRadius(dp(10));
+        card.setBackground(bg);
         card.setPadding(dp(2), dp(2), dp(2), dp(2));
 
         FrameLayout artFrame = new RoundClipFrame(getContext(), 8f);
@@ -442,7 +441,6 @@ public class MovieSection extends FrameLayout {
             } else {
                 hideRing();
             }
-            setPathClip(artFrame, has);
             v.animate().scaleX(has ? FOCUS_SCALE : 1f).scaleY(has ? FOCUS_SCALE : 1f)
                     .setDuration(FOCUS_DURATION).start();
         });
@@ -543,7 +541,6 @@ public class MovieSection extends FrameLayout {
             } else {
                 hideRing();
             }
-            setPathClip(thumb, has);
             v.animate().scaleX(has ? FOCUS_SCALE : 1f).scaleY(has ? FOCUS_SCALE : 1f)
                     .setDuration(FOCUS_DURATION).start();
         });
@@ -589,6 +586,10 @@ public class MovieSection extends FrameLayout {
 
         FrameLayout poster = new FrameLayout(getContext());
         poster.setClipChildren(true);
+        final GradientDrawable bg = new GradientDrawable();
+        bg.setColor(STAGE);
+        bg.setCornerRadius(dp(9));
+        poster.setBackground(bg);
         poster.setPadding(dp(2), dp(2), dp(2), dp(2));
 
         FrameLayout artFrame = new RoundClipFrame(getContext(), 7f);
@@ -628,7 +629,6 @@ public class MovieSection extends FrameLayout {
             } else {
                 hideRing();
             }
-            setPathClip(artFrame, has);
             poster.animate().scaleX(has ? FOCUS_SCALE : 1f).scaleY(has ? FOCUS_SCALE : 1f)
                     .setDuration(FOCUS_DURATION).start();
             if (recentRow != null) {
@@ -646,31 +646,15 @@ public class MovieSection extends FrameLayout {
     public void setBackdrop(String url) {
         if (url == null || url.isEmpty() || url.equals(currentBackdrop)) return;
         currentBackdrop = url;
+        final ImageView in = topLayer ? backdropA : backdropB;
+        final ImageView out = topLayer ? backdropB : backdropA;
         ImageLoader.get().loadBitmap(url, 480, bmp -> {
             if (bmp == null || !url.equals(currentBackdrop)) return;
-            Bitmap blurred = backdropCache.get(url);
-            if (blurred != null) {
-                showBackdrop(blurred);
-                return;
-            }
-            blurPool.execute(() -> {
-                Bitmap result = blur(bmp);
-                handler.post(() -> {
-                    if (!url.equals(currentBackdrop)) return;
-                    backdropCache.put(url, result);
-                    showBackdrop(result);
-                });
-            });
+            in.setImageBitmap(blur(bmp));
+            in.animate().alpha(1f).setDuration(500).start();
+            out.animate().alpha(0f).setDuration(500).start();
+            topLayer = !topLayer;
         });
-    }
-
-    private void showBackdrop(Bitmap blurred) {
-        ImageView in = topLayer ? backdropB : backdropA;
-        ImageView out = topLayer ? backdropA : backdropB;
-        in.setImageBitmap(blurred);
-        in.setAlpha(1f);
-        out.setAlpha(0f);
-        topLayer = !topLayer;
     }
 
     private static Bitmap blur(Bitmap src) {
@@ -687,11 +671,6 @@ public class MovieSection extends FrameLayout {
         }
         Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         out.setPixels(pixels, 0, w, 0, 0, w, h);
-        Paint scrim = new Paint();
-        scrim.setShader(new LinearGradient(0, 0, 0, h,
-                new int[]{0xCC07090D, 0xB307090D, 0xF207090D},
-                new float[]{0f, .5f, 1f}, Shader.TileMode.CLAMP));
-        new Canvas(out).drawRect(0, 0, w, h, scrim);
         return out;
     }
 
@@ -833,28 +812,13 @@ public class MovieSection extends FrameLayout {
     private static class RoundClipFrame extends FrameLayout {
         private final float radius;
         private final Path clip = new Path();
-        private boolean pathClip;
 
         RoundClipFrame(Context c, float radiusDp) {
             super(c);
             radius = radiusDp * c.getResources().getDisplayMetrics().density;
-            setClipToOutline(true);
-        }
-
-        /** Path clipping is correct under the focus scale but costly per frame; only the
-         *  focused card needs it. Unfocused cards use the cheap outline clip. */
-        void setPathClip(boolean on) {
-            if (pathClip == on) return;
-            pathClip = on;
-            setClipToOutline(!on);
-            invalidate();
         }
 
         @Override protected void dispatchDraw(Canvas canvas) {
-            if (!pathClip) {
-                super.dispatchDraw(canvas);
-                return;
-            }
             if (getWidth() <= 0 || getHeight() <= 0) return;
             clip.reset();
             clip.addRoundRect(0, 0, getWidth(), getHeight(), radius, radius,
