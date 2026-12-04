@@ -29,6 +29,7 @@ import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
+import android.view.animation.DecelerateInterpolator;
 import android.widget.FrameLayout;
 import android.widget.GridLayout;
 import android.widget.ImageView;
@@ -69,7 +70,7 @@ public class HomeActivity extends Activity {
     private ValueAnimator allAppsAnim;
     private PerfWidget perfWidget;
     private TextView clock, date;
-    private ScrollView scrollView;
+    private HomeScrollView scrollView;
     private LinearLayout scrollContent;
     private MovieSection movieSection;
     private SportsCarousel sportsCarousel;
@@ -276,7 +277,7 @@ public class HomeActivity extends Activity {
     private void scrollToSection(int index) {
         if (index < 0 || index >= sections.size()) return;
         View section = sections.get(index);
-        scrollView.smoothScrollTo(0, Math.max(0, section.getTop() - dp(95)));
+        scrollView.smoothTo(Math.max(0, section.getTop() - dp(95)));
         setActiveRail(index);
     }
 
@@ -345,7 +346,7 @@ public class HomeActivity extends Activity {
             if (appWallContainer != null) {
                 appWallContainer.animate().cancel();
                 appWallContainer.animate().alpha(index == 0 ? 1f : 0f)
-                        .setDuration(180).start();
+                        .setDuration(140).start();
             }
             if (movieSection != null) movieSection.setActive(index == 1);
         }
@@ -681,7 +682,7 @@ public class HomeActivity extends Activity {
                 allAppsPanel.postDelayed(() -> {
                     View wall = (View) allAppsPanel.getParent();
                     int panelY = appWallContainer.getTop() + wall.getTop() + allAppsPanel.getTop();
-                    scrollView.smoothScrollTo(0, Math.max(0, panelY - dp(120)));
+                    scrollView.smoothTo(Math.max(0, panelY - dp(120)));
                     allAppsPanel.postDelayed(() -> {
                         if (allAppsOpen && allAppsGrid.getChildCount() > 0) {
                             allAppsGrid.getChildAt(0).requestFocus();
@@ -738,7 +739,7 @@ public class HomeActivity extends Activity {
 
     private void focusApps() {
         setActiveRail(0);
-        scrollView.smoothScrollTo(0, 0);
+        scrollView.smoothTo(0);
         if (lastAppFocus != null && lastAppFocus.isAttachedToWindow()) {
             lastAppFocus.requestFocus();
         } else {
@@ -833,7 +834,20 @@ public class HomeActivity extends Activity {
     }
 
     private class HomeScrollView extends ScrollView {
+        private ValueAnimator scrollAnim;
+
         HomeScrollView(Context context) { super(context); }
+
+        void smoothTo(int y) {
+            if (scrollAnim != null) scrollAnim.cancel();
+            int start = getScrollY();
+            if (start == y) return;
+            scrollAnim = ValueAnimator.ofInt(start, y);
+            scrollAnim.setDuration(220);
+            scrollAnim.setInterpolator(new DecelerateInterpolator(1.5f));
+            scrollAnim.addUpdateListener(a -> scrollTo(0, (Integer) a.getAnimatedValue()));
+            scrollAnim.start();
+        }
 
         @Override
         protected int computeScrollDeltaToGetChildRectOnScreen(Rect rect) {
@@ -841,14 +855,16 @@ public class HomeActivity extends Activity {
             if (movie != null) {
                 int localTop = rect.top - movie.getTop();
                 if (localTop >= 0 && localTop < movie.getHeight()) {
-                    return movie.focusScrollTarget(rect) - getScrollY();
+                    smoothTo(movie.focusScrollTarget(rect));
+                    return 0;
                 }
             }
             SportsCarousel sports = sportsCarousel;
             if (sports != null) {
                 int localTop = rect.top - sports.getTop();
                 if (localTop >= 0 && localTop < sports.getHeight()) {
-                    return Math.max(0, sports.getTop() - dp(96)) - getScrollY();
+                    smoothTo(Math.max(0, sports.getTop() - dp(96)));
+                    return 0;
                 }
             }
             return super.computeScrollDeltaToGetChildRectOnScreen(rect);

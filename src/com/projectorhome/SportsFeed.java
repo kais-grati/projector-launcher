@@ -48,8 +48,11 @@ final class SportsFeed {
 
     interface Callback { void onFeed(List<FeedItem> items, Map<String, Bitmap> images); }
 
+    static final Object FETCH_LOCK = new Object();
     private static final String PREFS = "sports_feed";
     private static final String KEY = "items";
+    private static final String KEY_TIME = "time";
+    private static final long REFRESH_INTERVAL = 6 * 60 * 60 * 1000L;
     private static final String API =
             "https://www.thesportsdb.com/api/v1/json/123/eventspastleague.php?id=";
 
@@ -101,18 +104,47 @@ final class SportsFeed {
 
     static void refresh(Context context, Callback callback) {
         Context app = context.getApplicationContext();
-        new Thread(() -> {
-            List<FeedItem> items = fetch();
-            if (!items.isEmpty()) save(app, items);
-            Map<String, Bitmap> images = new LinkedHashMap<>();
-            for (FeedItem item : items) {
-                if (TextUtils.isEmpty(item.imageUrl) || images.containsKey(item.imageUrl)) continue;
-                Bitmap bitmap = fetchBitmap(item.imageUrl, 800);
-                if (bitmap != null) images.put(item.imageUrl, bitmap);
+        long now = System.currentTimeMillis();
+        SharedPreferences prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        long last = prefs.getLong(KEY_TIME, 0);
+        List<FeedItem> cached = cached(app);
+        if (!cached.isEmpty()) {
+            if (last == 0) prefs.edit().putLong(KEY_TIME, now).apply();
+            if (last == 0 || now - last < REFRESH_INTERVAL) {
+                loadImages(cached, callback);
+                return;
             }
+        }
+        new Thread(() -> {
+            List<FeedItem> items;
+            synchronized (FETCH_LOCK) {
+                items = fetch();
+            }
+            if (!items.isEmpty()) {
+                save(app, items);
+                prefs.edit().putLong(KEY_TIME, System.currentTimeMillis()).apply();
+            }
+            Map<String, Bitmap> images = fetchImages(items);
             android.util.Log.d("SportsFeed", "items=" + items.size() + " images=" + images.size());
             new Handler(Looper.getMainLooper()).post(() -> callback.onFeed(items, images));
         }, "sports-feed").start();
+    }
+
+    private static void loadImages(List<FeedItem> items, Callback callback) {
+        new Thread(() -> {
+            Map<String, Bitmap> images = fetchImages(items);
+            new Handler(Looper.getMainLooper()).post(() -> callback.onFeed(items, images));
+        }, "sports-images").start();
+    }
+
+    private static Map<String, Bitmap> fetchImages(List<FeedItem> items) {
+        Map<String, Bitmap> images = new LinkedHashMap<>();
+        for (FeedItem item : items) {
+            if (TextUtils.isEmpty(item.imageUrl) || images.containsKey(item.imageUrl)) continue;
+            Bitmap bitmap = fetchBitmap(item.imageUrl, 800);
+            if (bitmap != null) images.put(item.imageUrl, bitmap);
+        }
+        return images;
     }
 
     private static List<FeedItem> fetch() {
@@ -125,7 +157,7 @@ final class SportsFeed {
                 else others.add(item);
             }
             try {
-                Thread.sleep(150);
+                Thread.sleep(300);
             } catch (InterruptedException ignored) { }
         }
         if (football.isEmpty()) return new ArrayList<>();

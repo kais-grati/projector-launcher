@@ -104,7 +104,7 @@ public class MovieSection extends FrameLayout {
         if (active == value) return;
         active = value;
         animate().cancel();
-        animate().alpha(value ? 1f : 0f).setDuration(value ? 220 : 140).start();
+        animate().alpha(value ? 1f : 0f).setDuration(value ? 170 : 120).start();
     }
 
     /** Scroll target used by the home scroller to keep chrome and captions visible. */

@@ -1,5 +1,6 @@
 package com.projectorhome;
 
+import android.animation.ValueAnimator;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
@@ -14,6 +15,8 @@ import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.KeyEvent;
+import android.view.animation.DecelerateInterpolator;
+import android.view.animation.Interpolator;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -32,6 +35,8 @@ public class SportsCarousel extends LinearLayout {
     private static final int MUTED = Ui.MUTED;
     private static final int ACCENT = Ui.ACCENT;
     private static final int SETS = 3;
+    private static final long SELECT_DURATION = 260;
+    private static final Interpolator SELECT_INTERPOLATOR = new DecelerateInterpolator(1.5f);
 
     private static final class Item {
         final String kicker, title, url;
@@ -57,9 +62,12 @@ public class SportsCarousel extends LinearLayout {
     private HorizontalScrollView scroller;
     private LinearLayout track;
     private LinearLayout dotsRow;
-    private LinearLayout moreTrack;
+    private LinearLayout fixtureTrack;
+    private List<UpcomingGames.Game> fixtures = new ArrayList<>();
+    private boolean fixturesLoaded;
     private boolean jumping;
-    private int selectionGeneration;
+    private int selectedIndex = -1;
+    private ValueAnimator selectionAnim;
 
     public SportsCarousel(Context context, Ui.Glow glow) {
         super(context);
@@ -67,13 +75,15 @@ public class SportsCarousel extends LinearLayout {
         setOrientation(VERTICAL);
         setPadding(0, dp(20), 0, dp(24));
 
+        fixtures = UpcomingGames.cached(getContext());
         loadInitialItems();
         addView(buildHeader());
         addView(buildScroller());
-        addView(buildMore());
+        addView(buildFixtures());
         addView(buildDots());
         select(items.size());
         SportsFeed.refresh(context, this::applyFeed);
+        UpcomingGames.refresh(context, this::applyFixtures);
     }
 
     private void loadInitialItems() {
@@ -145,7 +155,6 @@ public class SportsCarousel extends LinearLayout {
         if (findFocus() != null) return;
         itemsFromFeed(feed, images);
         fillTrack();
-        fillMore();
         fillDots();
         select(items.size());
     }
@@ -194,7 +203,7 @@ public class SportsCarousel extends LinearLayout {
         return scroller;
     }
 
-    private View buildMore() {
+    private View buildFixtures() {
         LinearLayout section = new LinearLayout(getContext());
         section.setOrientation(LinearLayout.VERTICAL);
         section.setPadding(dp(40), dp(10), dp(40), 0);
@@ -203,108 +212,113 @@ public class SportsCarousel extends LinearLayout {
         head.setOrientation(LinearLayout.HORIZONTAL);
         head.setGravity(Gravity.BOTTOM);
         TextView label = new TextView(getContext());
-        label.setText("More highlights");
+        label.setText("Hot fixtures");
         label.setTextColor(BONE);
         label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
         label.setTypeface(Ui.font(getContext(), 600));
         head.addView(label, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         TextView note = new TextView(getContext());
-        note.setText("Open in YouTube");
+        note.setText("Football / Upcoming");
         note.setTextColor(MUTED);
         note.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9f);
         note.setTypeface(Ui.font(getContext(), 500));
         head.addView(note);
         section.addView(head);
 
-        moreTrack = new LinearLayout(getContext());
-        moreTrack.setOrientation(LinearLayout.HORIZONTAL);
-        moreTrack.setClipChildren(false);
+        fixtureTrack = new LinearLayout(getContext());
+        fixtureTrack.setOrientation(LinearLayout.HORIZONTAL);
+        fixtureTrack.setClipChildren(false);
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         tlp.topMargin = dp(8);
-        section.addView(moreTrack, tlp);
-        fillMore();
+        section.addView(fixtureTrack, tlp);
+        fillFixtures();
         return section;
     }
 
-    private void fillMore() {
-        if (moreTrack == null) return;
-        moreTrack.removeAllViews();
-        if (items.isEmpty()) return;
-        for (int i = 0; i < 3; i++) {
-            int index = (i * 3 + 2) % items.size();
+    private void applyFixtures(List<UpcomingGames.Game> games) {
+        fixturesLoaded = true;
+        if (games != null && !games.isEmpty()) fixtures = new ArrayList<>(games);
+        fillFixtures();
+    }
+
+    private void fillFixtures() {
+        if (fixtureTrack == null) return;
+        fixtureTrack.removeAllViews();
+        if (fixtures.isEmpty()) {
+            TextView empty = new TextView(getContext());
+            empty.setText(fixturesLoaded ? "No hot fixtures available"
+                    : "Loading hot fixtures…");
+            empty.setTextColor(MUTED);
+            empty.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f);
+            empty.setTypeface(Ui.font(getContext(), 400));
+            empty.setGravity(Gravity.CENTER);
+            GradientDrawable bg = new GradientDrawable();
+            bg.setColor(0x08FFFFFF);
+            bg.setCornerRadius(dp(8));
+            empty.setBackground(bg);
+            fixtureTrack.addView(empty, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(64)));
+            return;
+        }
+        int count = Math.min(3, fixtures.size());
+        for (int i = 0; i < count; i++) {
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    0, dp(64), 1f);
-            if (i < 2) lp.rightMargin = dp(12);
-            moreTrack.addView(buildMoreCard(items.get(index)), lp);
+                    0, dp(84), 1f);
+            if (i < count - 1) lp.rightMargin = dp(12);
+            fixtureTrack.addView(buildFixtureCard(fixtures.get(i)), lp);
         }
     }
 
-    private View buildMoreCard(Item item) {
+    private View buildFixtureCard(UpcomingGames.Game game) {
         LinearLayout card = new LinearLayout(getContext());
-        card.setOrientation(LinearLayout.HORIZONTAL);
-        card.setGravity(Gravity.CENTER_VERTICAL);
-        card.setFocusable(true);
-        card.setClipToOutline(true);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(12), dp(10), dp(12), dp(10));
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(0xFF0A0E13);
         bg.setCornerRadius(dp(8));
+        bg.setStroke(1, 0x14EEF4F8);
         card.setBackground(bg);
-        FocusBg ring = new FocusBg(0, getResources().getDisplayMetrics().density,
-                8f, false);
-        card.setForeground(ring);
 
-        View stripe = new View(getContext());
-        GradientDrawable sg = new GradientDrawable();
-        sg.setColor(item.glow);
-        sg.setCornerRadius(dp(2));
-        stripe.setBackground(sg);
-        LinearLayout.LayoutParams stlp = new LinearLayout.LayoutParams(dp(3), dp(34));
-        stlp.leftMargin = dp(10);
-        card.addView(stripe, stlp);
+        TextView league = new TextView(getContext());
+        league.setText("Football / " + game.league);
+        league.setTextColor(MUTED);
+        league.setTextSize(TypedValue.COMPLEX_UNIT_SP, 7.5f);
+        league.setTypeface(Ui.font(getContext(), 500));
+        league.setSingleLine(true);
+        league.setEllipsize(TextUtils.TruncateAt.END);
+        card.addView(league);
 
-        LinearLayout copy = new LinearLayout(getContext());
-        copy.setOrientation(LinearLayout.VERTICAL);
-        copy.setPadding(dp(10), 0, dp(10), 0);
-        TextView kicker = new TextView(getContext());
-        kicker.setText(item.kicker);
-        kicker.setTextColor(MUTED);
-        kicker.setTextSize(TypedValue.COMPLEX_UNIT_SP, 7.5f);
-        kicker.setTypeface(Ui.font(getContext(), 500));
-        kicker.setSingleLine(true);
-        kicker.setEllipsize(TextUtils.TruncateAt.END);
-        copy.addView(kicker);
-        TextView title = new TextView(getContext());
-        title.setText(item.title);
-        title.setTextColor(BONE);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
-        title.setTypeface(Ui.font(getContext(), 600));
-        title.setSingleLine(true);
-        title.setEllipsize(TextUtils.TruncateAt.END);
-        copy.addView(title);
-        card.addView(copy, new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView teams = new TextView(getContext());
+        teams.setText(game.home + " vs " + game.away);
+        teams.setTextColor(BONE);
+        teams.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
+        teams.setTypeface(Ui.font(getContext(), 600));
+        teams.setMaxLines(2);
+        teams.setEllipsize(TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tlp.topMargin = dp(4);
+        card.addView(teams, tlp);
 
-        TextView watch = new TextView(getContext());
-        watch.setText("Watch");
-        watch.setTextColor(ACCENT);
-        watch.setTextSize(TypedValue.COMPLEX_UNIT_SP, 8f);
-        watch.setTypeface(Ui.font(getContext(), 700));
-        watch.setPadding(0, 0, dp(10), 0);
-        card.addView(watch);
-
-        card.setOnClickListener(v -> open(item.url));
-        card.setOnFocusChangeListener((v, has) -> {
-            ring.setFocused(has);
-            if (has && glow != null) glow.set(item.glow);
-            v.animate().scaleX(has ? 1.02f : 1f).scaleY(has ? 1.02f : 1f)
-                    .setDuration(120).start();
-        });
+        TextView when = new TextView(getContext());
+        when.setText(game.when.isEmpty() ? "Date to be confirmed" : game.when);
+        when.setTextColor(ACCENT);
+        when.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9f);
+        when.setTypeface(Ui.font(getContext(), 600));
+        when.setSingleLine(true);
+        when.setEllipsize(TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        wlp.topMargin = dp(4);
+        card.addView(when, wlp);
         return card;
     }
 
     private void fillTrack() {
+        if (selectionAnim != null) selectionAnim.cancel();
+        selectedIndex = -1;
         track.removeAllViews();
         cards.clear();
         cardArts.clear();
@@ -467,62 +481,73 @@ public class SportsCarousel extends LinearLayout {
     }
 
     private void select(int index) {
+        if (index == selectedIndex && !jumping) return;
         final boolean instant = jumping;
-        final int generation = ++selectionGeneration;
+        final int previous = selectedIndex;
+        selectedIndex = index;
         int real = ((index % items.size()) + items.size()) % items.size();
+
         for (int i = 0; i < cards.size(); i++) {
             View card = cards.get(i);
             int cardIndex = (int) card.getTag();
-            boolean on = cardIndex == index;
             int distance = Math.abs(cardIndex - index);
-            boolean near = distance <= 4;
-            boolean animated = distance <= 2;
-            ImageView art = cardArts.get(i);
-            FocusBg ring = (FocusBg) card.getForeground();
-            if (near) {
+            boolean on = cardIndex == index;
+            float scale = on ? 1.06f : distance == 1 ? 0.92f : 0.88f;
+            float alpha = on ? 1f : distance == 1 ? 0.65f : 0.5f;
+
+            if (distance <= 4) {
+                ImageView art = cardArts.get(i);
                 if (art != null) {
                     art.setImageBitmap(cardBitmap(items.get(cardIndex % items.size())));
                 }
-                if (!instant && animated) {
-                    card.animate().scaleX(on ? 1.12f : 0.88f).scaleY(on ? 1.12f : 0.88f)
-                            .alpha(on ? 1f : 0.5f).setDuration(220).start();
-                } else {
-                    card.setScaleX(on ? 1.12f : 0.88f);
-                    card.setScaleY(on ? 1.12f : 0.88f);
-                    card.setAlpha(on ? 1f : 0.5f);
-                }
-                if (ring != null) ring.setFocused(on);
+            }
+            FocusBg ring = (FocusBg) card.getForeground();
+            if (ring != null) ring.setFocused(on);
+
+            card.animate().cancel();
+            if (!instant && (cardIndex == index || cardIndex == previous)) {
+                card.animate().scaleX(scale).scaleY(scale).alpha(alpha)
+                        .setDuration(SELECT_DURATION)
+                        .setInterpolator(SELECT_INTERPOLATOR)
+                        .withLayer()
+                        .start();
+            } else {
+                card.setScaleX(scale);
+                card.setScaleY(scale);
+                card.setAlpha(alpha);
             }
         }
+
         for (int i = 0; i < dots.size(); i++) {
             GradientDrawable g = new GradientDrawable();
             g.setShape(GradientDrawable.OVAL);
             g.setColor(i == real ? ACCENT : 0x40EEF4F8);
             dots.get(i).setBackground(g);
         }
+
         View card = cards.get(index);
         scroller.post(() -> {
+            if (selectedIndex != index) return;
             int target = card.getLeft() - (scroller.getWidth() - card.getWidth()) / 2;
-            if (instant) scroller.scrollTo(target, 0);
-            else scroller.smoothScrollTo(target, 0);
-        });
-        // Never clear or restyle far cards before the scroll lands; they may still be
-        // on screen during the transition. Clean them up on the next tick.
-        scroller.postDelayed(() -> {
-            if (generation != selectionGeneration) return;
-            for (int i = 0; i < cards.size(); i++) {
-                View other = cards.get(i);
-                int cardIndex = (int) other.getTag();
-                if (Math.abs(cardIndex - index) <= 4) continue;
-                ImageView art = cardArts.get(i);
-                if (art != null) art.setImageDrawable(null);
-                other.setScaleX(1f);
-                other.setScaleY(1f);
-                other.setAlpha(1f);
-                FocusBg ring = (FocusBg) other.getForeground();
-                if (ring != null) ring.setFocused(false);
+            if (instant) {
+                if (selectionAnim != null) selectionAnim.cancel();
+                scroller.scrollTo(target, 0);
+            } else {
+                animateScroll(target);
             }
-        }, 32);
+        });
+    }
+
+    private void animateScroll(int target) {
+        if (selectionAnim != null) selectionAnim.cancel();
+        int start = scroller.getScrollX();
+        if (start == target) return;
+        selectionAnim = ValueAnimator.ofInt(start, target);
+        selectionAnim.setDuration(SELECT_DURATION);
+        selectionAnim.setInterpolator(SELECT_INTERPOLATOR);
+        selectionAnim.addUpdateListener(a -> scroller.scrollTo(
+                (Integer) a.getAnimatedValue(), 0));
+        selectionAnim.start();
     }
 
     private void open(String url) {
