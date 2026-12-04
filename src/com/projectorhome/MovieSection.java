@@ -235,7 +235,6 @@ public class MovieSection extends FrameLayout {
         bg.setCornerRadius(dp(12));
         bg.setStroke(1, 0x17EEF4F8);
         hero.setBackground(bg);
-        hero.setClipToOutline(true);
         hero.setPadding(dp(2), dp(2), dp(2), dp(2));
 
         FrameLayout artFrame = new FrameLayout(getContext());
@@ -374,7 +373,6 @@ public class MovieSection extends FrameLayout {
         bg.setCornerRadius(dp(10));
         bg.setStroke(1, 0x17EEF4F8);
         card.setBackground(bg);
-        card.setClipToOutline(true);
         card.setPadding(dp(2), dp(2), dp(2), dp(2));
 
         FrameLayout artFrame = new FrameLayout(getContext());
@@ -478,7 +476,6 @@ public class MovieSection extends FrameLayout {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setFocusable(true);
-        row.setClipToOutline(true);
         final GradientDrawable bg = new GradientDrawable();
         bg.setColor(STAGE);
         bg.setCornerRadius(dp(8));
@@ -570,7 +567,6 @@ public class MovieSection extends FrameLayout {
         bg.setCornerRadius(dp(9));
         bg.setStroke(1, 0x17EEF4F8);
         poster.setBackground(bg);
-        poster.setClipToOutline(true);
         poster.setPadding(dp(2), dp(2), dp(2), dp(2));
 
         FrameLayout artFrame = new FrameLayout(getContext());
