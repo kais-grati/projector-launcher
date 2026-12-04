@@ -1,13 +1,14 @@
 package com.projectorhome;
 
+import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Rect;
+import android.graphics.RectF;
 import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.InsetDrawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.TextUtils;
@@ -45,6 +46,7 @@ public class MovieSection extends FrameLayout {
     private int heroIndex;
     private boolean heroPaused;
     private boolean active;
+    private FocusRingView focusRing;
     private final List<Jellyfin.Movie> heroMovies = new ArrayList<>();
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable heroRotator = new Runnable() {
@@ -85,6 +87,13 @@ public class MovieSection extends FrameLayout {
         addView(content, new LayoutParams(LayoutParams.MATCH_PARENT,
                 LayoutParams.WRAP_CONTENT, Gravity.TOP));
 
+        focusRing = new FocusRingView(context);
+        focusRing.setVisibility(View.GONE);
+        focusRing.setFocusable(false);
+        focusRing.setClickable(false);
+        focusRing.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        addView(focusRing, match());
+
         buildAll(Jellyfin.defaultFeed());
         Jellyfin.fetchFeed(this::applyFeed);
     }
@@ -105,6 +114,7 @@ public class MovieSection extends FrameLayout {
     void setActive(boolean value) {
         if (active == value) return;
         active = value;
+        if (!value) hideRing();
         animate().cancel();
         animate().alpha(value ? 1f : 0f).setDuration(value ? 170 : 120).start();
     }
@@ -117,6 +127,14 @@ public class MovieSection extends FrameLayout {
             return Math.max(0, sectionTop - dp(TOP_INSET));
         }
         return Math.max(0, rect.top - dp(RECENT_TOP_INSET));
+    }
+
+    private void showRing(View card, float radiusDp) {
+        if (focusRing != null) focusRing.show(card, radiusDp);
+    }
+
+    private void hideRing() {
+        if (focusRing != null) focusRing.hide();
     }
 
     private void buildAll(Jellyfin.Feed feed) {
@@ -231,14 +249,11 @@ public class MovieSection extends FrameLayout {
     private View buildFeature(Jellyfin.Movie movie) {
         FrameLayout hero = new FrameLayout(getContext());
         hero.setClipChildren(true);
-        final FocusBg ring = new FocusBg(ACCENT, getResources().getDisplayMetrics().density,
-                12f, false, true);
-        hero.setForeground(new InsetDrawable(ring, dp(6)));
         final GradientDrawable bg = new GradientDrawable();
         bg.setColor(STAGE);
         bg.setCornerRadius(dp(12));
         hero.setBackground(bg);
-        hero.setPadding(dp(8), dp(8), dp(8), dp(8));
+        hero.setPadding(dp(2), dp(2), dp(2), dp(2));
 
         FrameLayout artFrame = new RoundClipFrame(getContext(), 10f);
         artFrame.setClipChildren(true);
@@ -334,8 +349,12 @@ public class MovieSection extends FrameLayout {
         wrap.setOnClickListener(v -> play(movie));
         wrap.setOnFocusChangeListener((v, has) -> {
             heroPaused = has;
-            ring.setFocused(has);
-            if (has) setBackdrop(movie.backdropUrl());
+            if (has) {
+                showRing(hero, 12f);
+                setBackdrop(movie.backdropUrl());
+            } else {
+                hideRing();
+            }
             hero.animate().scaleX(has ? FOCUS_SCALE : 1f).scaleY(has ? FOCUS_SCALE : 1f)
                     .setDuration(FOCUS_DURATION).start();
         });
@@ -369,14 +388,11 @@ public class MovieSection extends FrameLayout {
         FrameLayout card = new FrameLayout(getContext());
         card.setFocusable(true);
         card.setClipChildren(true);
-        final FocusBg ring = new FocusBg(ACCENT, getResources().getDisplayMetrics().density,
-                10f, false, true);
-        card.setForeground(new InsetDrawable(ring, dp(4)));
         final GradientDrawable bg = new GradientDrawable();
         bg.setColor(STAGE);
         bg.setCornerRadius(dp(10));
         card.setBackground(bg);
-        card.setPadding(dp(7), dp(7), dp(7), dp(7));
+        card.setPadding(dp(2), dp(2), dp(2), dp(2));
 
         FrameLayout artFrame = new RoundClipFrame(getContext(), 8f);
         artFrame.setClipChildren(true);
@@ -419,8 +435,12 @@ public class MovieSection extends FrameLayout {
 
         card.setOnClickListener(v -> play(movie));
         card.setOnFocusChangeListener((v, has) -> {
-            ring.setFocused(has);
-            if (has) setBackdrop(movie.backdropUrl());
+            if (has) {
+                showRing(v, 10f);
+                setBackdrop(movie.backdropUrl());
+            } else {
+                hideRing();
+            }
             v.animate().scaleX(has ? FOCUS_SCALE : 1f).scaleY(has ? FOCUS_SCALE : 1f)
                     .setDuration(FOCUS_DURATION).start();
         });
@@ -478,14 +498,11 @@ public class MovieSection extends FrameLayout {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setFocusable(true);
-        final FocusBg ring = new FocusBg(ACCENT, getResources().getDisplayMetrics().density,
-                8f, false, true);
-        row.setForeground(new InsetDrawable(ring, dp(4)));
         final GradientDrawable bg = new GradientDrawable();
         bg.setColor(STAGE);
         bg.setCornerRadius(dp(8));
         row.setBackground(bg);
-        row.setPadding(dp(7), dp(7), dp(7), dp(7));
+        row.setPadding(dp(2), dp(2), dp(2), dp(2));
 
         FrameLayout thumb = new RoundClipFrame(getContext(), 4f);
         GradientDrawable tbg = new GradientDrawable();
@@ -518,8 +535,12 @@ public class MovieSection extends FrameLayout {
 
         row.setOnClickListener(v -> play(movie));
         row.setOnFocusChangeListener((v, has) -> {
-            ring.setFocused(has);
-            if (has) setBackdrop(movie.backdropUrl());
+            if (has) {
+                showRing(v, 8f);
+                setBackdrop(movie.backdropUrl());
+            } else {
+                hideRing();
+            }
             v.animate().scaleX(has ? FOCUS_SCALE : 1f).scaleY(has ? FOCUS_SCALE : 1f)
                     .setDuration(FOCUS_DURATION).start();
         });
@@ -565,14 +586,11 @@ public class MovieSection extends FrameLayout {
 
         FrameLayout poster = new FrameLayout(getContext());
         poster.setClipChildren(true);
-        final FocusBg ring = new FocusBg(ACCENT, getResources().getDisplayMetrics().density,
-                9f, false, true);
-        poster.setForeground(new InsetDrawable(ring, dp(4)));
         final GradientDrawable bg = new GradientDrawable();
         bg.setColor(STAGE);
         bg.setCornerRadius(dp(9));
         poster.setBackground(bg);
-        poster.setPadding(dp(7), dp(7), dp(7), dp(7));
+        poster.setPadding(dp(2), dp(2), dp(2), dp(2));
 
         FrameLayout artFrame = new RoundClipFrame(getContext(), 7f);
         artFrame.setClipChildren(true);
@@ -605,8 +623,12 @@ public class MovieSection extends FrameLayout {
 
         col.setOnClickListener(v -> play(movie));
         col.setOnFocusChangeListener((v, has) -> {
-            ring.setFocused(has);
-            if (has) setBackdrop(movie.backdropUrl());
+            if (has) {
+                showRing(poster, 9f);
+                setBackdrop(movie.backdropUrl());
+            } else {
+                hideRing();
+            }
             poster.animate().scaleX(has ? FOCUS_SCALE : 1f).scaleY(has ? FOCUS_SCALE : 1f)
                     .setDuration(FOCUS_DURATION).start();
             if (recentRow != null) {
@@ -726,6 +748,63 @@ public class MovieSection extends FrameLayout {
     private int dp(float v) {
         return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v,
                 getResources().getDisplayMetrics()));
+    }
+
+    /** Drawn above the whole section so the focus ring can sit on the scaled card edge
+     *  without being clipped by the card's parents. */
+    private class FocusRingView extends View {
+        private final RectF bounds = new RectF();
+        private FocusBg ring;
+        private ValueAnimator anim;
+        private float centerX, centerY, cardWidth, cardHeight;
+        private float scale = 1f;
+
+        FocusRingView(Context c) {
+            super(c);
+            setWillNotDraw(false);
+        }
+
+        void show(View card, float radiusDp) {
+            int[] cardLoc = new int[2];
+            card.getLocationInWindow(cardLoc);
+            int[] selfLoc = new int[2];
+            getLocationInWindow(selfLoc);
+            centerX = cardLoc[0] - selfLoc[0] + card.getWidth() / 2f;
+            centerY = cardLoc[1] - selfLoc[1] + card.getHeight() / 2f;
+            cardWidth = card.getWidth();
+            cardHeight = card.getHeight();
+            ring = new FocusBg(ACCENT, getResources().getDisplayMetrics().density,
+                    radiusDp, false, true);
+            ring.setFocused(true);
+            if (anim != null) anim.cancel();
+            scale = 1f;
+            anim = ValueAnimator.ofFloat(1f, FOCUS_SCALE);
+            anim.setDuration(FOCUS_DURATION);
+            anim.addUpdateListener(a -> {
+                scale = (Float) a.getAnimatedValue();
+                invalidate();
+            });
+            anim.start();
+            setVisibility(VISIBLE);
+        }
+
+        void hide() {
+            if (anim != null) {
+                anim.cancel();
+                anim = null;
+            }
+            setVisibility(GONE);
+        }
+
+        @Override protected void onDraw(Canvas canvas) {
+            if (ring == null) return;
+            float halfW = cardWidth * scale / 2f;
+            float halfH = cardHeight * scale / 2f;
+            bounds.set(centerX - halfW, centerY - halfH, centerX + halfW, centerY + halfH);
+            ring.setBounds(Math.round(bounds.left), Math.round(bounds.top),
+                    Math.round(bounds.right), Math.round(bounds.bottom));
+            ring.draw(canvas);
+        }
     }
 
     /** Clips its children to a rounded rect in its own canvas, so the corners stay
