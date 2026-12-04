@@ -767,7 +767,8 @@ public class HomeActivity extends Activity {
     public boolean dispatchKeyEvent(KeyEvent event) {
         if (event.getAction() == KeyEvent.ACTION_DOWN) {
             int code = event.getKeyCode();
-            if (code == KeyEvent.KEYCODE_DPAD_UP && sectionOf(getCurrentFocus()) == 1) {
+            if (code == KeyEvent.KEYCODE_DPAD_UP && sectionOf(getCurrentFocus()) == 1
+                    && movieSection != null && movieSection.isInTopRow(getCurrentFocus())) {
                 focusApps();
                 return true;
             }

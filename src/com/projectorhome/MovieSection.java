@@ -118,6 +118,16 @@ public class MovieSection extends FrameLayout {
         animate().alpha(value ? 1f : 0f).setDuration(value ? 170 : 120).start();
     }
 
+    /** True when the focused view belongs to the feature / Up next block above the row. */
+    boolean isInTopRow(View v) {
+        while (v != null) {
+            if (v == topRow) return true;
+            android.view.ViewParent parent = v.getParent();
+            v = parent instanceof View ? (View) parent : null;
+        }
+        return false;
+    }
+
     /** Scroll target used by the home scroller to keep chrome and captions visible. */
     int focusScrollTarget(Rect rect) {
         int sectionTop = getTop() + content.getTop();
