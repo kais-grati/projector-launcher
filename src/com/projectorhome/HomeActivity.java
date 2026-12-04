@@ -315,6 +315,24 @@ public class HomeActivity extends Activity {
         return -1;
     }
 
+    /** UP moves within Sports (rows to tabs); from the top of the board it returns to Movies. */
+    private boolean moveUpFromSports() {
+        View focused = getCurrentFocus();
+        if (focused == null) return false;
+        View next = FocusFinder.getInstance().findNextFocus(
+                sportsCarousel, focused, View.FOCUS_UP);
+        if (next != null && sectionOf(next) == sections.indexOf(sportsCarousel)) {
+            next.requestFocus();
+            return true;
+        }
+        View movie = movieSection == null ? null : movieSection.lastFocusableCard();
+        if (movie != null) {
+            movie.requestFocus();
+            return true;
+        }
+        return false;
+    }
+
     /** LEFT/RIGHT must not leave the current app/movie row; only DOWN/UP or the rail
      *  changes sections. The sports carousel handles its own horizontal navigation. */
     private boolean containHorizontalFocus(int keyCode) {
@@ -789,6 +807,10 @@ public class HomeActivity extends Activity {
                     && movieSection != null && movieSection.isInTopRow(getCurrentFocus())) {
                 focusApps();
                 return true;
+            }
+            if (code == KeyEvent.KEYCODE_DPAD_UP && sportsCarousel != null
+                    && sectionOf(getCurrentFocus()) == sections.indexOf(sportsCarousel)) {
+                if (moveUpFromSports()) return true;
             }
             if ((code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT)
                     && containHorizontalFocus(code)) {

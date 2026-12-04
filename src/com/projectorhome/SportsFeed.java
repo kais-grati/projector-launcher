@@ -2,31 +2,25 @@ package com.projectorhome;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
 import android.os.Handler;
 import android.os.Looper;
-import android.text.TextUtils;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
-import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 
 /**
- * Pulls the latest result per league from TheSportsDB on app startup, caches the parsed
- * feed, and preloads event thumbnails. Never uses the Jellyfin authorization header.
+ * Pulls the latest result per league from TheSportsDB on app startup and caches the
+ * parsed feed. Never uses the Jellyfin authorization header.
  */
 final class SportsFeed {
     static final class FeedItem {
@@ -46,7 +40,7 @@ final class SportsFeed {
         }
     }
 
-    interface Callback { void onFeed(List<FeedItem> items, Map<String, Bitmap> images); }
+    interface Callback { void onFeed(List<FeedItem> items); }
 
     static final Object FETCH_LOCK = new Object();
     private static final String PREFS = "sports_feed";
@@ -108,10 +102,18 @@ final class SportsFeed {
         SharedPreferences prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         long last = prefs.getLong(KEY_TIME, 0);
         List<FeedItem> cached = cached(app);
-        if (!cached.isEmpty()) {
+        boolean invalid = false;
+        for (FeedItem item : cached) {
+            String title = item.title == null ? "" : item.title.trim().toLowerCase(Locale.US);
+            if (title.equals("null") || title.startsWith("null vs ")) {
+                invalid = true;
+                break;
+            }
+        }
+        if (!cached.isEmpty() && !invalid) {
             if (last == 0) prefs.edit().putLong(KEY_TIME, now).apply();
             if (last == 0 || now - last < REFRESH_INTERVAL) {
-                loadImages(cached, callback);
+                new Handler(Looper.getMainLooper()).post(() -> callback.onFeed(cached));
                 return;
             }
         }
@@ -124,27 +126,10 @@ final class SportsFeed {
                 save(app, items);
                 prefs.edit().putLong(KEY_TIME, System.currentTimeMillis()).apply();
             }
-            Map<String, Bitmap> images = fetchImages(items);
-            android.util.Log.d("SportsFeed", "items=" + items.size() + " images=" + images.size());
-            new Handler(Looper.getMainLooper()).post(() -> callback.onFeed(items, images));
+            android.util.Log.d("SportsFeed", "items=" + items.size());
+            List<FeedItem> result = items;
+            new Handler(Looper.getMainLooper()).post(() -> callback.onFeed(result));
         }, "sports-feed").start();
-    }
-
-    private static void loadImages(List<FeedItem> items, Callback callback) {
-        new Thread(() -> {
-            Map<String, Bitmap> images = fetchImages(items);
-            new Handler(Looper.getMainLooper()).post(() -> callback.onFeed(items, images));
-        }, "sports-images").start();
-    }
-
-    private static Map<String, Bitmap> fetchImages(List<FeedItem> items) {
-        Map<String, Bitmap> images = new LinkedHashMap<>();
-        for (FeedItem item : items) {
-            if (TextUtils.isEmpty(item.imageUrl) || images.containsKey(item.imageUrl)) continue;
-            Bitmap bitmap = fetchBitmap(item.imageUrl, 800);
-            if (bitmap != null) images.put(item.imageUrl, bitmap);
-        }
-        return images;
     }
 
     private static List<FeedItem> fetch() {
@@ -193,22 +178,32 @@ final class SportsFeed {
             if ("nfl".equals(league.sport) && !sport.contains("football")) return null;
             if ("f1".equals(league.sport) && !sport.contains("motor")) return null;
 
-            String home = event.optString("strHomeTeam", "");
-            String away = event.optString("strAwayTeam", "");
-            if (home.isEmpty() || away.isEmpty()) return null;
-            int homeScore = event.optInt("intHomeScore", -1);
-            int awayScore = event.optInt("intAwayScore", -1);
-            String title = homeScore >= 0 && awayScore >= 0
-                    ? home + " " + homeScore + "–" + awayScore + " " + away
-                    : home + " vs " + away;
+            String home = clean(event.optString("strHomeTeam", ""));
+            String away = clean(event.optString("strAwayTeam", ""));
+            String eventName = clean(event.optString("strEvent", ""));
+            boolean motorsport = "f1".equals(league.sport) || sport.contains("motor");
+            String title;
+            String search;
+            if (home.isEmpty() || away.isEmpty()) {
+                if (!motorsport || eventName.isEmpty()) return null;
+                title = eventName;
+                search = eventName;
+            } else {
+                int homeScore = event.optInt("intHomeScore", -1);
+                int awayScore = event.optInt("intAwayScore", -1);
+                title = homeScore >= 0 && awayScore >= 0
+                        ? home + " " + homeScore + "–" + awayScore + " " + away
+                        : home + " vs " + away;
+                search = home + " " + away;
+            }
 
-            String video = event.optString("strVideo", "");
+            String video = clean(event.optString("strVideo", ""));
             String url = video.startsWith("http")
                     ? video
                     : "https://www.youtube.com/results?search_query="
-                    + URLEncoder.encode(home + " " + away + " highlights", "UTF-8");
+                    + URLEncoder.encode(search + " highlights", "UTF-8");
 
-            String imageUrl = event.optString("strThumb", "");
+            String imageUrl = clean(event.optString("strThumb", ""));
             if (imageUrl.isEmpty() && !video.isEmpty()) {
                 String id = youtubeId(video);
                 if (id != null) imageUrl = "https://i.ytimg.com/vi/" + id + "/hqdefault.jpg";
@@ -222,6 +217,12 @@ final class SportsFeed {
         }
     }
 
+    private static String clean(String value) {
+        if (value == null) return "";
+        String result = value.trim();
+        return "null".equalsIgnoreCase(result) ? "" : result;
+    }
+
     private static String youtubeId(String url) {
         int index = url.indexOf("v=");
         if (index < 0) return null;
@@ -229,37 +230,6 @@ final class SportsFeed {
         int amp = id.indexOf('&');
         if (amp >= 0) id = id.substring(0, amp);
         return id.isEmpty() ? null : id;
-    }
-
-    private static Bitmap fetchBitmap(String url, int maxWidth) {
-        HttpURLConnection connection = null;
-        try {
-            connection = (HttpURLConnection) new URL(url).openConnection();
-            connection.setConnectTimeout(10000);
-            connection.setReadTimeout(20000);
-            connection.setRequestProperty("User-Agent", "ProjectorHome/1.0");
-            if (connection.getResponseCode() != 200) return null;
-            ByteArrayOutputStream out = new ByteArrayOutputStream();
-            try (InputStream in = connection.getInputStream()) {
-                byte[] buffer = new byte[8192];
-                int n;
-                while ((n = in.read(buffer)) > 0) out.write(buffer, 0, n);
-            }
-            byte[] data = out.toByteArray();
-            BitmapFactory.Options bounds = new BitmapFactory.Options();
-            bounds.inJustDecodeBounds = true;
-            BitmapFactory.decodeByteArray(data, 0, data.length, bounds);
-            int sample = 1;
-            while (bounds.outWidth / sample > maxWidth) sample *= 2;
-            BitmapFactory.Options options = new BitmapFactory.Options();
-            options.inSampleSize = sample;
-            options.inPreferredConfig = Bitmap.Config.RGB_565;
-            return BitmapFactory.decodeByteArray(data, 0, data.length, options);
-        } catch (Exception ignored) {
-            return null;
-        } finally {
-            if (connection != null) connection.disconnect();
-        }
     }
 
     private static String read(InputStream in) throws Exception {

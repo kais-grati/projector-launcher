@@ -128,6 +128,24 @@ public class MovieSection extends FrameLayout {
         return false;
     }
 
+    /** Bottom-most focusable movie card, used when returning to Movies from Sports. */
+    View lastFocusableCard() {
+        return findLastFocusable(content);
+    }
+
+    private View findLastFocusable(ViewGroup group) {
+        for (int i = group.getChildCount() - 1; i >= 0; i--) {
+            View child = group.getChildAt(i);
+            if (child.getVisibility() != View.VISIBLE) continue;
+            if (child instanceof ViewGroup) {
+                View nested = findLastFocusable((ViewGroup) child);
+                if (nested != null) return nested;
+            }
+            if (child.isFocusable()) return child;
+        }
+        return null;
+    }
+
     /** Scroll target used by the home scroller to keep chrome and captions visible. */
     int focusScrollTarget(Rect rect) {
         int sectionTop = getTop() + content.getTop();

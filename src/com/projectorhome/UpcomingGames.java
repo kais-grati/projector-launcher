@@ -104,7 +104,7 @@ final class UpcomingGames {
             if (last == 0) prefs.edit().putLong(KEY_TIME, now).apply();
             return;
         }
-        if (last != 0 && now - last < RETRY_INTERVAL) return;
+        if (last != 0 && now - last < RETRY_INTERVAL && cached.size() >= 3) return;
 
         new Thread(() -> {
             try {
