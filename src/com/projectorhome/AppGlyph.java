@@ -126,13 +126,14 @@ final class AppGlyph extends View {
                 paint.setStrokeWidth(1.6f);
                 Path smile = new Path();
                 smile.moveTo(4.8f, 11.4f);
-                smile.cubicTo(9f, 17.2f, 15.6f, 17.4f, 18.6f, 12.8f);
+                smile.cubicTo(9f, 17.2f, 15.6f, 17.4f, 18.4f, 13f);
                 canvas.drawPath(smile, paint);
                 paint.setStyle(Paint.Style.FILL);
                 Path arrow = new Path();
-                arrow.moveTo(19.4f, 10.1f);
-                arrow.lineTo(16.1f, 11.8f);
-                arrow.lineTo(18.3f, 14.2f);
+                arrow.moveTo(18.4f, 13.2f);
+                arrow.cubicTo(19.4f, 12.3f, 19.8f, 10.8f, 19.1f, 9.6f);
+                arrow.cubicTo(18.7f, 9f, 18f, 8.8f, 17.4f, 9.2f);
+                arrow.cubicTo(18.2f, 10.2f, 18.6f, 11.4f, 18.4f, 13.2f);
                 arrow.close();
                 canvas.drawPath(arrow, paint);
                 break;
