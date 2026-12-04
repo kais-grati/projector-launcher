@@ -1040,9 +1040,14 @@ public class HomeActivity extends Activity {
 
         @Override protected void onDraw(Canvas canvas) {
             if (!focused) return;
+            // The ring sits outside the icon so it wraps the artwork instead of
+            // cutting through the blue Prime tile or the light All apps tile.
+            float gap = dp(4);
             float half = dp(3) / 2f;
-            canvas.drawRoundRect(half, half, getWidth() - half, getHeight() - half,
-                    dp(40), dp(40), paint);
+            float inset = half - gap;
+            canvas.drawRoundRect(inset, inset,
+                    getWidth() - inset, getHeight() - inset,
+                    dp(44), dp(44), paint);
         }
     }
 
