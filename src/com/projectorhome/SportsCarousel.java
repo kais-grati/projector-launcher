@@ -199,7 +199,7 @@ public class SportsCarousel extends LinearLayout {
         fillTrack();
 
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(230));
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(242));
         scroller.setLayoutParams(slp);
         return scroller;
     }
@@ -207,33 +207,12 @@ public class SportsCarousel extends LinearLayout {
     private View buildFixtures() {
         LinearLayout section = new LinearLayout(getContext());
         section.setOrientation(LinearLayout.VERTICAL);
-        section.setPadding(dp(40), dp(10), dp(40), 0);
-
-        LinearLayout head = new LinearLayout(getContext());
-        head.setOrientation(LinearLayout.HORIZONTAL);
-        head.setGravity(Gravity.BOTTOM);
-        TextView label = new TextView(getContext());
-        label.setText("Hot fixtures");
-        label.setTextColor(BONE);
-        label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
-        label.setTypeface(Ui.font(getContext(), 600));
-        head.addView(label, new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView note = new TextView(getContext());
-        note.setText("Upcoming");
-        note.setTextColor(MUTED);
-        note.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9f);
-        note.setTypeface(Ui.font(getContext(), 500));
-        head.addView(note);
-        section.addView(head);
+        section.setPadding(dp(40), dp(14), dp(40), 0);
 
         fixtureTrack = new LinearLayout(getContext());
         fixtureTrack.setOrientation(LinearLayout.HORIZONTAL);
         fixtureTrack.setClipChildren(false);
-        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        tlp.topMargin = dp(8);
-        section.addView(fixtureTrack, tlp);
+        section.addView(fixtureTrack);
         fillFixtures();
         return section;
     }
@@ -249,8 +228,8 @@ public class SportsCarousel extends LinearLayout {
         fixtureTrack.removeAllViews();
         if (fixtures.isEmpty()) {
             TextView empty = new TextView(getContext());
-            empty.setText(fixturesLoaded ? "No hot fixtures available"
-                    : "Loading hot fixtures…");
+            empty.setText(fixturesLoaded ? "No upcoming fixtures"
+                    : "Loading fixtures…");
             empty.setTextColor(MUTED);
             empty.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f);
             empty.setTypeface(Ui.font(getContext(), 400));
@@ -451,9 +430,9 @@ public class SportsCarousel extends LinearLayout {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(320), dp(204));
         lp.rightMargin = dp(17);
         card.setLayoutParams(lp);
-        card.setScaleX(0.88f);
-        card.setScaleY(0.88f);
-        card.setAlpha(0.5f);
+        card.setScaleX(0.8f);
+        card.setScaleY(0.8f);
+        card.setAlpha(0.3f);
         return card;
     }
 
@@ -527,12 +506,12 @@ public class SportsCarousel extends LinearLayout {
 
     private float scaleFor(int cardIndex, int selected) {
         int distance = Math.abs(cardIndex - selected);
-        return distance == 0 ? 1.04f : distance == 1 ? 0.94f : 0.9f;
+        return distance == 0 ? 1.09f : distance == 1 ? 0.85f : 0.8f;
     }
 
     private float alphaFor(int cardIndex, int selected) {
         int distance = Math.abs(cardIndex - selected);
-        return distance == 0 ? 1f : distance == 1 ? 0.65f : 0.5f;
+        return distance == 0 ? 1f : distance == 1 ? 0.45f : 0.3f;
     }
 
     private void animateSelection(int index, int previous, boolean instant) {

@@ -38,6 +38,7 @@ public class MovieSection extends FrameLayout {
     private String currentBackdrop = "";
     private final LinearLayout content;
     private View topRow;
+    private LinearLayout recentRow;
     private FrameLayout featureSlot;
     private Jellyfin.Movie heroMovie;
     private int heroIndex;
@@ -518,6 +519,7 @@ public class MovieSection extends FrameLayout {
         LinearLayout row = new LinearLayout(getContext());
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setClipChildren(false);
+        recentRow = row;
 
         for (int i = 0; i < 4; i++) {
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
@@ -578,6 +580,14 @@ public class MovieSection extends FrameLayout {
             if (has) setBackdrop(movie.backdropUrl());
             poster.animate().scaleX(has ? FOCUS_SCALE : 1f).scaleY(has ? FOCUS_SCALE : 1f)
                     .setDuration(FOCUS_DURATION).start();
+            if (recentRow != null) {
+                for (int i = 0; i < recentRow.getChildCount(); i++) {
+                    View sibling = recentRow.getChildAt(i);
+                    if (!sibling.isFocusable()) continue;
+                    float target = !has || sibling == v ? 1f : .5f;
+                    sibling.animate().alpha(target).setDuration(FOCUS_DURATION).start();
+                }
+            }
         });
         return col;
     }
