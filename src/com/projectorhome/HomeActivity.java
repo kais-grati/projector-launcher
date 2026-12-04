@@ -895,11 +895,15 @@ public class HomeActivity extends Activity {
      *  then fanned with translation/scale so the focused app sits at the centre. */
     private class AppDeck extends ViewGroup {
         private int focusIndex;
+        private ValueAnimator ringTicker;
+        private final Paint ringPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
         AppDeck(Context context) {
             super(context);
             setClipChildren(false);
             setClipToPadding(false);
+            ringPaint.setStyle(Paint.Style.STROKE);
+            ringPaint.setColor(0xE6FFFFFF);
         }
 
         @Override protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
@@ -971,12 +975,37 @@ public class HomeActivity extends Activity {
                 }
                 child.setTranslationZ(d == 0 ? dp(8) : 0);
             }
+            if (animate) {
+                if (ringTicker != null) ringTicker.cancel();
+                ringTicker = ValueAnimator.ofFloat(0f, 1f);
+                ringTicker.setDuration(250);
+                ringTicker.addUpdateListener(a -> invalidate());
+                ringTicker.start();
+            }
+            invalidate();
+        }
+
+        @Override protected void dispatchDraw(Canvas canvas) {
+            super.dispatchDraw(canvas);
+            if (focusIndex < 0 || focusIndex >= getChildCount()) return;
+            View focus = getChildAt(focusIndex);
+            if (!focus.hasFocus()) return;
+            float scale = focus.getScaleX();
+            float halfW = focus.getWidth() * scale / 2f;
+            float halfH = focus.getHeight() * scale / 2f;
+            float cx = focus.getLeft() + focus.getWidth() / 2f + focus.getTranslationX();
+            float cy = focus.getTop() + focus.getHeight() / 2f + focus.getTranslationY();
+            float gap = dp(4);
+            float radius = dp(44) * scale + gap;
+            ringPaint.setStrokeWidth(dp(3));
+            canvas.drawRoundRect(cx - halfW - gap, cy - halfH - gap,
+                    cx + halfW + gap, cy + halfH + gap,
+                    radius, radius, ringPaint);
         }
     }
 
     private class DeckItem extends FrameLayout {
         final AppEntry app;
-        final RingOverlay ring;
 
         DeckItem(Context context, AppEntry app) {
             super(context);
@@ -1008,16 +1037,9 @@ public class HomeActivity extends Activity {
             addView(icon, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-            ring = new RingOverlay(context);
-            ring.setFocusable(false);
-            ring.setClickable(false);
-            ring.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            addView(ring, new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         }
 
         void setFocused(boolean focused) {
-            ring.setFocused(focused);
             setElevation(focused ? dp(12) : 0);
         }
     }
@@ -1040,37 +1062,6 @@ public class HomeActivity extends Activity {
             canvas.clipPath(clip);
             super.onDraw(canvas);
             canvas.restoreToCount(save);
-        }
-    }
-
-    private class RingOverlay extends View {
-        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private boolean focused;
-
-        RingOverlay(Context context) {
-            super(context);
-            setWillNotDraw(false);
-            paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(dp(3));
-            paint.setColor(0xE6FFFFFF);
-        }
-
-        void setFocused(boolean value) {
-            if (focused == value) return;
-            focused = value;
-            invalidate();
-        }
-
-        @Override protected void onDraw(Canvas canvas) {
-            if (!focused) return;
-            // The ring sits outside the icon so it wraps the artwork instead of
-            // cutting through the blue Prime tile or the light All apps tile.
-            float gap = dp(4);
-            float half = dp(3) / 2f;
-            float inset = half - gap;
-            canvas.drawRoundRect(inset, inset,
-                    getWidth() - inset, getHeight() - inset,
-                    dp(44), dp(44), paint);
         }
     }
 
