@@ -230,29 +230,37 @@ public class MovieSection extends FrameLayout {
     private View buildFeature(Jellyfin.Movie movie) {
         FrameLayout hero = new FrameLayout(getContext());
         hero.setClipChildren(true);
-        FocusBg ring = new FocusBg(ACCENT, getResources().getDisplayMetrics().density,
-                11.5f, true, true);
-        hero.setForeground(ring);
-        GradientDrawable bg = new GradientDrawable();
+        final GradientDrawable bg = new GradientDrawable();
         bg.setColor(STAGE);
         bg.setCornerRadius(dp(12));
+        bg.setStroke(1, 0x17EEF4F8);
         hero.setBackground(bg);
         hero.setClipToOutline(true);
+        hero.setPadding(dp(2), dp(2), dp(2), dp(2));
+
+        FrameLayout artFrame = new FrameLayout(getContext());
+        artFrame.setClipChildren(true);
+        GradientDrawable artBg = new GradientDrawable();
+        artBg.setColor(STAGE);
+        artBg.setCornerRadius(dp(10));
+        artFrame.setBackground(artBg);
+        artFrame.setClipToOutline(true);
 
         ImageView art = new ImageView(getContext());
         art.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        hero.addView(art, match());
+        artFrame.addView(art, match());
         ImageLoader.get().load(movie.backdropUrl(), art, 1280);
 
         View leftShade = new View(getContext());
         leftShade.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
                 new int[]{0xD907090D, 0x8C07090D, 0x2607090D, 0x0007090D}));
-        hero.addView(leftShade, match());
+        artFrame.addView(leftShade, match());
 
         View bottomShade = new View(getContext());
         bottomShade.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,
                 new int[]{0xD907090D, 0x2607090D, 0x0007090D}));
-        hero.addView(bottomShade, match());
+        artFrame.addView(bottomShade, match());
+        hero.addView(artFrame, match());
 
         LinearLayout copy = new LinearLayout(getContext());
         copy.setOrientation(LinearLayout.VERTICAL);
@@ -326,7 +334,7 @@ public class MovieSection extends FrameLayout {
         wrap.setOnClickListener(v -> play(movie));
         wrap.setOnFocusChangeListener((v, has) -> {
             heroPaused = has;
-            ring.setFocused(has);
+            bg.setStroke(has ? dp(2) : 1, has ? ACCENT : 0x17EEF4F8);
             if (has) setBackdrop(movie.backdropUrl());
             hero.animate().scaleX(has ? FOCUS_SCALE : 1f).scaleY(has ? FOCUS_SCALE : 1f)
                     .setDuration(FOCUS_DURATION).start();
@@ -361,25 +369,33 @@ public class MovieSection extends FrameLayout {
         FrameLayout card = new FrameLayout(getContext());
         card.setFocusable(true);
         card.setClipChildren(true);
-        FocusBg ring = new FocusBg(ACCENT, getResources().getDisplayMetrics().density,
-                10f, true, true);
-        card.setForeground(ring);
-        GradientDrawable bg = new GradientDrawable();
+        final GradientDrawable bg = new GradientDrawable();
         bg.setColor(STAGE);
         bg.setCornerRadius(dp(10));
+        bg.setStroke(1, 0x17EEF4F8);
         card.setBackground(bg);
         card.setClipToOutline(true);
+        card.setPadding(dp(2), dp(2), dp(2), dp(2));
+
+        FrameLayout artFrame = new FrameLayout(getContext());
+        artFrame.setClipChildren(true);
+        GradientDrawable artBg = new GradientDrawable();
+        artBg.setColor(STAGE);
+        artBg.setCornerRadius(dp(8));
+        artFrame.setBackground(artBg);
+        artFrame.setClipToOutline(true);
 
         ImageView art = new ImageView(getContext());
         art.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        card.addView(art, match());
+        artFrame.addView(art, match());
         ImageLoader.get().load(movie.isEpisode ? movie.primaryUrl(650) : movie.backdropUrl(),
                 art, 650);
 
         View shade = new View(getContext());
         shade.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,
                 new int[]{0xD907090D, 0x3307090D, 0x0007090D}));
-        card.addView(shade, match());
+        artFrame.addView(shade, match());
+        card.addView(artFrame, match());
 
         LinearLayout copy = new LinearLayout(getContext());
         copy.setOrientation(LinearLayout.VERTICAL);
@@ -403,7 +419,7 @@ public class MovieSection extends FrameLayout {
 
         card.setOnClickListener(v -> play(movie));
         card.setOnFocusChangeListener((v, has) -> {
-            ring.setFocused(has);
+            bg.setStroke(has ? dp(2) : 1, has ? ACCENT : 0x17EEF4F8);
             if (has) setBackdrop(movie.backdropUrl());
             v.animate().scaleX(has ? FOCUS_SCALE : 1f).scaleY(has ? FOCUS_SCALE : 1f)
                     .setDuration(FOCUS_DURATION).start();
@@ -462,9 +478,13 @@ public class MovieSection extends FrameLayout {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setFocusable(true);
-        FocusBg ring = new FocusBg(ACCENT, getResources().getDisplayMetrics().density,
-                8f, true, true);
-        row.setForeground(ring);
+        row.setClipToOutline(true);
+        final GradientDrawable bg = new GradientDrawable();
+        bg.setColor(STAGE);
+        bg.setCornerRadius(dp(8));
+        bg.setStroke(1, 0x17EEF4F8);
+        row.setBackground(bg);
+        row.setPadding(dp(2), dp(2), dp(2), dp(2));
 
         FrameLayout thumb = new FrameLayout(getContext());
         GradientDrawable tbg = new GradientDrawable();
@@ -476,7 +496,8 @@ public class MovieSection extends FrameLayout {
         art.setScaleType(ImageView.ScaleType.CENTER_CROP);
         thumb.addView(art, match());
         ImageLoader.get().load(movie.primaryUrl(250), art, 250);
-        row.addView(thumb, new LinearLayout.LayoutParams(dp(65), dp(98)));
+        row.addView(thumb, new LinearLayout.LayoutParams(dp(65),
+                ViewGroup.LayoutParams.MATCH_PARENT));
 
         LinearLayout copy = new LinearLayout(getContext());
         copy.setOrientation(LinearLayout.VERTICAL);
@@ -497,7 +518,7 @@ public class MovieSection extends FrameLayout {
 
         row.setOnClickListener(v -> play(movie));
         row.setOnFocusChangeListener((v, has) -> {
-            ring.setFocused(has);
+            bg.setStroke(has ? dp(2) : 1, has ? ACCENT : 0x17EEF4F8);
             if (has) setBackdrop(movie.backdropUrl());
             v.animate().scaleX(has ? FOCUS_SCALE : 1f).scaleY(has ? FOCUS_SCALE : 1f)
                     .setDuration(FOCUS_DURATION).start();
@@ -544,19 +565,27 @@ public class MovieSection extends FrameLayout {
 
         FrameLayout poster = new FrameLayout(getContext());
         poster.setClipChildren(true);
-        FocusBg ring = new FocusBg(ACCENT, getResources().getDisplayMetrics().density,
-                7f, true, true);
-        poster.setForeground(ring);
-        GradientDrawable bg = new GradientDrawable();
+        final GradientDrawable bg = new GradientDrawable();
         bg.setColor(STAGE);
-        bg.setCornerRadius(dp(7));
+        bg.setCornerRadius(dp(9));
+        bg.setStroke(1, 0x17EEF4F8);
         poster.setBackground(bg);
         poster.setClipToOutline(true);
+        poster.setPadding(dp(2), dp(2), dp(2), dp(2));
+
+        FrameLayout artFrame = new FrameLayout(getContext());
+        artFrame.setClipChildren(true);
+        GradientDrawable artBg = new GradientDrawable();
+        artBg.setColor(STAGE);
+        artBg.setCornerRadius(dp(7));
+        artFrame.setBackground(artBg);
+        artFrame.setClipToOutline(true);
 
         ImageView art = new ImageView(getContext());
         art.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        poster.addView(art, match());
+        artFrame.addView(art, match());
         ImageLoader.get().load(movie.primaryUrl(450), art, 450);
+        poster.addView(artFrame, match());
         col.addView(poster, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(310)));
 
@@ -576,7 +605,7 @@ public class MovieSection extends FrameLayout {
 
         col.setOnClickListener(v -> play(movie));
         col.setOnFocusChangeListener((v, has) -> {
-            ring.setFocused(has);
+            bg.setStroke(has ? dp(2) : 1, has ? ACCENT : 0x17EEF4F8);
             if (has) setBackdrop(movie.backdropUrl());
             poster.animate().scaleX(has ? FOCUS_SCALE : 1f).scaleY(has ? FOCUS_SCALE : 1f)
                     .setDuration(FOCUS_DURATION).start();
