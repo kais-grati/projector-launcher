@@ -238,15 +238,14 @@ public class MovieSection extends FrameLayout {
         bg.setColor(STAGE);
         bg.setCornerRadius(dp(12));
         hero.setBackground(bg);
-        hero.setPadding(dp(2), dp(2), dp(2), dp(2));
+        hero.setPadding(dp(8), dp(8), dp(8), dp(8));
 
-        FrameLayout artFrame = new FrameLayout(getContext());
+        FrameLayout artFrame = new RoundClipFrame(getContext(), 10f);
         artFrame.setClipChildren(true);
         GradientDrawable artBg = new GradientDrawable();
         artBg.setColor(STAGE);
         artBg.setCornerRadius(dp(10));
         artFrame.setBackground(artBg);
-        artFrame.setClipToOutline(true);
 
         ImageView art = new ImageView(getContext());
         art.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -309,12 +308,11 @@ public class MovieSection extends FrameLayout {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.BOTTOM));
 
-        FrameLayout posterFrame = new FrameLayout(getContext());
+        FrameLayout posterFrame = new RoundClipFrame(getContext(), 5f);
         GradientDrawable pbg = new GradientDrawable();
         pbg.setColor(STAGE);
         pbg.setCornerRadius(dp(5));
         posterFrame.setBackground(pbg);
-        posterFrame.setClipToOutline(true);
         posterFrame.setPadding(dp(5), dp(5), dp(5), dp(5));
         ImageView poster = new ImageView(getContext());
         poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -378,15 +376,14 @@ public class MovieSection extends FrameLayout {
         bg.setColor(STAGE);
         bg.setCornerRadius(dp(10));
         card.setBackground(bg);
-        card.setPadding(dp(2), dp(2), dp(2), dp(2));
+        card.setPadding(dp(7), dp(7), dp(7), dp(7));
 
-        FrameLayout artFrame = new FrameLayout(getContext());
+        FrameLayout artFrame = new RoundClipFrame(getContext(), 8f);
         artFrame.setClipChildren(true);
         GradientDrawable artBg = new GradientDrawable();
         artBg.setColor(STAGE);
         artBg.setCornerRadius(dp(8));
         artFrame.setBackground(artBg);
-        artFrame.setClipToOutline(true);
 
         ImageView art = new ImageView(getContext());
         art.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -488,14 +485,13 @@ public class MovieSection extends FrameLayout {
         bg.setColor(STAGE);
         bg.setCornerRadius(dp(8));
         row.setBackground(bg);
-        row.setPadding(dp(2), dp(2), dp(2), dp(2));
+        row.setPadding(dp(7), dp(7), dp(7), dp(7));
 
-        FrameLayout thumb = new FrameLayout(getContext());
+        FrameLayout thumb = new RoundClipFrame(getContext(), 4f);
         GradientDrawable tbg = new GradientDrawable();
         tbg.setColor(STAGE);
         tbg.setCornerRadius(dp(4));
         thumb.setBackground(tbg);
-        thumb.setClipToOutline(true);
         ImageView art = new ImageView(getContext());
         art.setScaleType(ImageView.ScaleType.CENTER_CROP);
         thumb.addView(art, match());
@@ -576,15 +572,14 @@ public class MovieSection extends FrameLayout {
         bg.setColor(STAGE);
         bg.setCornerRadius(dp(9));
         poster.setBackground(bg);
-        poster.setPadding(dp(2), dp(2), dp(2), dp(2));
+        poster.setPadding(dp(7), dp(7), dp(7), dp(7));
 
-        FrameLayout artFrame = new FrameLayout(getContext());
+        FrameLayout artFrame = new RoundClipFrame(getContext(), 7f);
         artFrame.setClipChildren(true);
         GradientDrawable artBg = new GradientDrawable();
         artBg.setColor(STAGE);
         artBg.setCornerRadius(dp(7));
         artFrame.setBackground(artBg);
-        artFrame.setClipToOutline(true);
 
         ImageView art = new ImageView(getContext());
         art.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -731,6 +726,29 @@ public class MovieSection extends FrameLayout {
     private int dp(float v) {
         return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v,
                 getResources().getDisplayMetrics()));
+    }
+
+    /** Clips its children to a rounded rect in its own canvas, so the corners stay
+     *  rounded while the parent card is scaled for focus. */
+    private static class RoundClipFrame extends FrameLayout {
+        private final float radius;
+        private final Path clip = new Path();
+
+        RoundClipFrame(Context c, float radiusDp) {
+            super(c);
+            radius = radiusDp * c.getResources().getDisplayMetrics().density;
+        }
+
+        @Override protected void dispatchDraw(Canvas canvas) {
+            if (getWidth() <= 0 || getHeight() <= 0) return;
+            clip.reset();
+            clip.addRoundRect(0, 0, getWidth(), getHeight(), radius, radius,
+                    Path.Direction.CW);
+            final int save = canvas.save();
+            canvas.clipPath(clip);
+            super.dispatchDraw(canvas);
+            canvas.restoreToCount(save);
+        }
     }
 
     private static class PlayTri extends View {
