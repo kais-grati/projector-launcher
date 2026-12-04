@@ -115,6 +115,19 @@ final class UpcomingGames {
                 games = fetch();
             }
             if (!games.isEmpty()) {
+                // Keep any fixtures from leagues that failed in this fetch.
+                List<Game> merged = new ArrayList<>(games);
+                for (Game old : cached) {
+                    boolean present = false;
+                    for (Game game : merged) {
+                        if (game.league.equals(old.league)) {
+                            present = true;
+                            break;
+                        }
+                    }
+                    if (!present) merged.add(old);
+                }
+                games = merged;
                 save(app, games);
                 prefs.edit().putLong(KEY_TIME, System.currentTimeMillis()).apply();
             } else {
