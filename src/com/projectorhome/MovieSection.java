@@ -7,6 +7,7 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Rect;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.InsetDrawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.TextUtils;
@@ -232,7 +233,7 @@ public class MovieSection extends FrameLayout {
         hero.setClipChildren(true);
         final FocusBg ring = new FocusBg(ACCENT, getResources().getDisplayMetrics().density,
                 12f, false, true);
-        hero.setForeground(ring);
+        hero.setForeground(new InsetDrawable(ring, dp(6)));
         final GradientDrawable bg = new GradientDrawable();
         bg.setColor(STAGE);
         bg.setCornerRadius(dp(12));
@@ -372,7 +373,7 @@ public class MovieSection extends FrameLayout {
         card.setClipChildren(true);
         final FocusBg ring = new FocusBg(ACCENT, getResources().getDisplayMetrics().density,
                 10f, false, true);
-        card.setForeground(ring);
+        card.setForeground(new InsetDrawable(ring, dp(4)));
         final GradientDrawable bg = new GradientDrawable();
         bg.setColor(STAGE);
         bg.setCornerRadius(dp(10));
@@ -482,7 +483,7 @@ public class MovieSection extends FrameLayout {
         row.setFocusable(true);
         final FocusBg ring = new FocusBg(ACCENT, getResources().getDisplayMetrics().density,
                 8f, false, true);
-        row.setForeground(ring);
+        row.setForeground(new InsetDrawable(ring, dp(4)));
         final GradientDrawable bg = new GradientDrawable();
         bg.setColor(STAGE);
         bg.setCornerRadius(dp(8));
@@ -570,7 +571,7 @@ public class MovieSection extends FrameLayout {
         poster.setClipChildren(true);
         final FocusBg ring = new FocusBg(ACCENT, getResources().getDisplayMetrics().density,
                 9f, false, true);
-        poster.setForeground(ring);
+        poster.setForeground(new InsetDrawable(ring, dp(4)));
         final GradientDrawable bg = new GradientDrawable();
         bg.setColor(STAGE);
         bg.setCornerRadius(dp(9));
