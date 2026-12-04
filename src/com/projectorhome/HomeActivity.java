@@ -441,7 +441,7 @@ public class HomeActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         wlp.leftMargin = dp(40);
         wlp.rightMargin = dp(40);
-        wlp.topMargin = dp(10);
+        wlp.topMargin = dp(36);
         appWallContainer.addView(wall, wlp);
 
         List<AppEntry> tiles = new ArrayList<>();
@@ -921,9 +921,10 @@ public class HomeActivity extends Activity {
             int childSize = dp(168);
             int total = count * base;
             int start = (getWidth() - total) / 2;
+            int top = dp(16);
             for (int i = 0; i < count; i++) {
                 int left = start + i * base;
-                getChildAt(i).layout(left, 0, left + childSize, childSize);
+                getChildAt(i).layout(left, top, left + childSize, top + childSize);
             }
             arrange(false);
         }
