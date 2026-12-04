@@ -27,7 +27,7 @@ public class MovieSection extends FrameLayout {
     private static final int MUTED = Ui.MUTED;
     private static final int ACCENT = Ui.ACCENT;
     private static final int STAGE = 0xFF0A0E13;
-    private static final float FOCUS_SCALE = 1.015f;
+    private static final float FOCUS_SCALE = 1.02f;
     private static final int FOCUS_DURATION = 120;
     private static final int TOP_INSET = 96;
     private static final int RECENT_TOP_INSET = 132;
@@ -229,8 +229,8 @@ public class MovieSection extends FrameLayout {
     private View buildFeature(Jellyfin.Movie movie) {
         FrameLayout hero = new FrameLayout(getContext());
         hero.setClipChildren(true);
-        FocusBg ring = new FocusBg(0, getResources().getDisplayMetrics().density,
-                11.5f, false);
+        FocusBg ring = new FocusBg(ACCENT, getResources().getDisplayMetrics().density,
+                11.5f, true, true);
         hero.setForeground(ring);
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(STAGE);
@@ -360,8 +360,8 @@ public class MovieSection extends FrameLayout {
         FrameLayout card = new FrameLayout(getContext());
         card.setFocusable(true);
         card.setClipChildren(true);
-        FocusBg ring = new FocusBg(0, getResources().getDisplayMetrics().density,
-                10f, false);
+        FocusBg ring = new FocusBg(ACCENT, getResources().getDisplayMetrics().density,
+                10f, true, true);
         card.setForeground(ring);
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(STAGE);
@@ -461,8 +461,8 @@ public class MovieSection extends FrameLayout {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setFocusable(true);
-        FocusBg ring = new FocusBg(0, getResources().getDisplayMetrics().density,
-                8f, false);
+        FocusBg ring = new FocusBg(ACCENT, getResources().getDisplayMetrics().density,
+                8f, true, true);
         row.setForeground(ring);
 
         FrameLayout thumb = new FrameLayout(getContext());
@@ -542,8 +542,8 @@ public class MovieSection extends FrameLayout {
 
         FrameLayout poster = new FrameLayout(getContext());
         poster.setClipChildren(true);
-        FocusBg ring = new FocusBg(0, getResources().getDisplayMetrics().density,
-                7f, false);
+        FocusBg ring = new FocusBg(ACCENT, getResources().getDisplayMetrics().density,
+                7f, true, true);
         poster.setForeground(ring);
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(STAGE);

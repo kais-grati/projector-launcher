@@ -17,14 +17,20 @@ final class FocusBg extends Drawable {
     private final float density;
     private final float radiusDp;
     private final boolean fill;
+    private final boolean soft;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private boolean focused;
 
     FocusBg(int tint, float density, float radiusDp, boolean fill) {
+        this(tint, density, radiusDp, fill, false);
+    }
+
+    FocusBg(int tint, float density, float radiusDp, boolean fill, boolean soft) {
         this.tint = tint;
         this.density = density;
         this.radiusDp = radiusDp;
         this.fill = fill;
+        this.soft = soft;
     }
 
     void setFocused(boolean value) {
@@ -52,15 +58,24 @@ final class FocusBg extends Drawable {
         paint.setStyle(Paint.Style.STROKE);
         paint.setShader(null);
         if (focused) {
-            paint.setStrokeWidth(5f * density);
-            paint.setColor(0x66000000);
-            inset(canvas, b, 2.5f * density, r);
-            paint.setStrokeWidth(6f * density);
-            paint.setColor(0x2EBFD8E6);
-            inset(canvas, b, 3f * density, r);
-            paint.setStrokeWidth(1.5f * density);
-            paint.setColor(Ui.ACCENT);
-            inset(canvas, b, .75f * density, r);
+            if (soft) {
+                paint.setStrokeWidth(3f * density);
+                paint.setColor(0x26BFD8E6);
+                inset(canvas, b, 1.5f * density, r);
+                paint.setStrokeWidth(1.25f * density);
+                paint.setColor(0xE6BFD8E6);
+                inset(canvas, b, .6f * density, r);
+            } else {
+                paint.setStrokeWidth(5f * density);
+                paint.setColor(0x66000000);
+                inset(canvas, b, 2.5f * density, r);
+                paint.setStrokeWidth(6f * density);
+                paint.setColor(0x2EBFD8E6);
+                inset(canvas, b, 3f * density, r);
+                paint.setStrokeWidth(1.5f * density);
+                paint.setColor(Ui.ACCENT);
+                inset(canvas, b, .75f * density, r);
+            }
         } else {
             paint.setStrokeWidth(1f);
             paint.setColor(0x17EEF4F8);
