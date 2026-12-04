@@ -80,8 +80,8 @@ public class SportsCarousel extends LinearLayout {
         loadInitialItems();
         addView(buildHeader());
         addView(buildScroller());
-        addView(buildFixtures());
         addView(buildDots());
+        addView(buildFixtures());
         select(items.size());
         SportsFeed.refresh(context, this::applyFeed);
         UpcomingGames.refresh(context, this::applyFixtures);
@@ -351,8 +351,8 @@ public class SportsCarousel extends LinearLayout {
         FrameLayout card = new FrameLayout(getContext());
         card.setFocusable(true);
         card.setClipChildren(true);
-        FocusBg ring = new FocusBg(ACCENT, getResources().getDisplayMetrics().density,
-                11.5f, true, true);
+        FocusBg ring = new FocusBg(0, getResources().getDisplayMetrics().density,
+                11.5f, false);
         card.setForeground(ring);
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(0xFF0A0E13);
@@ -473,7 +473,6 @@ public class SportsCarousel extends LinearLayout {
             View card = cards.get(i);
             int cardIndex = (int) card.getTag();
             int distance = Math.abs(cardIndex - index);
-            boolean on = cardIndex == index;
 
             if (distance <= 4) {
                 ImageView art = cardArts.get(i);
@@ -481,9 +480,6 @@ public class SportsCarousel extends LinearLayout {
                     art.setImageBitmap(cardBitmap(items.get(cardIndex % items.size())));
                 }
             }
-            FocusBg ring = (FocusBg) card.getForeground();
-            if (ring != null) ring.setFocused(on);
-
             if (instant || (cardIndex != index && cardIndex != previous)) {
                 card.animate().cancel();
                 card.setScaleX(scaleFor(cardIndex, index));
