@@ -10,6 +10,7 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.Canvas;
+import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Rect;
@@ -37,6 +38,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import java.io.InputStream;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -981,19 +983,28 @@ public class HomeActivity extends Activity {
             setClickable(true);
             setClipChildren(false);
             setContentDescription(app.label);
-            setPadding(dp(3), dp(3), dp(3), dp(3));
+
+            GradientDrawable base = new GradientDrawable();
+            base.setColor(0x00000000);
+            base.setCornerRadius(dp(40));
+            setBackground(base);
 
             ring = new GradientDrawable();
             ring.setColor(0x00000000);
             ring.setCornerRadius(dp(40));
             ring.setStroke(0, 0x00000000);
-            setBackground(ring);
+            setForeground(ring);
 
             View icon;
-            if ("com.amazon.amazonvideo.livingroom".equals(app.pkg) && app.icon != null) {
+            if ("com.amazon.amazonvideo.livingroom".equals(app.pkg)) {
                 ImageView prime = new ImageView(context);
-                prime.setScaleType(ImageView.ScaleType.FIT_CENTER);
-                prime.setImageDrawable(app.icon);
+                prime.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                try (InputStream in = context.getAssets().open("prime_icon.png")) {
+                    prime.setImageBitmap(BitmapFactory.decodeStream(in));
+                } catch (Exception e) {
+                    prime.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                    prime.setImageDrawable(app.icon);
+                }
                 icon = prime;
             } else {
                 icon = new AppGlyph(context, app.glyphKind, false);
