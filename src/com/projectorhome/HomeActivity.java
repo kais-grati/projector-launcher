@@ -13,6 +13,7 @@ import android.graphics.Canvas;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
@@ -991,7 +992,7 @@ public class HomeActivity extends Activity {
 
             View icon;
             if ("com.amazon.amazonvideo.livingroom".equals(app.pkg)) {
-                ImageView prime = new ImageView(context);
+                RoundImageView prime = new RoundImageView(context, 44f);
                 prime.setScaleType(ImageView.ScaleType.CENTER_CROP);
                 try (InputStream in = context.getAssets().open("prime_icon.png")) {
                     prime.setImageBitmap(BitmapFactory.decodeStream(in));
@@ -1017,6 +1018,27 @@ public class HomeActivity extends Activity {
         void setFocused(boolean focused) {
             ring.setFocused(focused);
             setElevation(focused ? dp(12) : 0);
+        }
+    }
+
+    private static class RoundImageView extends ImageView {
+        private final float radius;
+        private final Path clip = new Path();
+
+        RoundImageView(Context context, float radiusDp) {
+            super(context);
+            radius = radiusDp * context.getResources().getDisplayMetrics().density;
+        }
+
+        @Override protected void onDraw(Canvas canvas) {
+            if (getWidth() <= 0 || getHeight() <= 0) return;
+            clip.reset();
+            clip.addRoundRect(0, 0, getWidth(), getHeight(), radius, radius,
+                    Path.Direction.CW);
+            int save = canvas.save();
+            canvas.clipPath(clip);
+            super.onDraw(canvas);
+            canvas.restoreToCount(save);
         }
     }
 
