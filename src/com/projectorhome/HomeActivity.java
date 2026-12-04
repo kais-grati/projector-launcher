@@ -974,7 +974,7 @@ public class HomeActivity extends Activity {
 
     private class DeckItem extends FrameLayout {
         final AppEntry app;
-        final GradientDrawable ring;
+        final RingOverlay ring;
 
         DeckItem(Context context, AppEntry app) {
             super(context);
@@ -988,12 +988,6 @@ public class HomeActivity extends Activity {
             base.setColor(0x00000000);
             base.setCornerRadius(dp(40));
             setBackground(base);
-
-            ring = new GradientDrawable();
-            ring.setColor(0x00000000);
-            ring.setCornerRadius(dp(40));
-            ring.setStroke(0, 0x00000000);
-            setForeground(ring);
 
             View icon;
             if ("com.amazon.amazonvideo.livingroom".equals(app.pkg)) {
@@ -1011,11 +1005,44 @@ public class HomeActivity extends Activity {
             }
             addView(icon, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+            ring = new RingOverlay(context);
+            ring.setFocusable(false);
+            ring.setClickable(false);
+            ring.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            addView(ring, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         }
 
         void setFocused(boolean focused) {
-            ring.setStroke(focused ? dp(3) : 0, focused ? 0xE6FFFFFF : 0x00000000);
+            ring.setFocused(focused);
             setElevation(focused ? dp(12) : 0);
+        }
+    }
+
+    private class RingOverlay extends View {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private boolean focused;
+
+        RingOverlay(Context context) {
+            super(context);
+            setWillNotDraw(false);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(dp(3));
+            paint.setColor(0xE6FFFFFF);
+        }
+
+        void setFocused(boolean value) {
+            if (focused == value) return;
+            focused = value;
+            invalidate();
+        }
+
+        @Override protected void onDraw(Canvas canvas) {
+            if (!focused) return;
+            float half = dp(3) / 2f;
+            canvas.drawRoundRect(half, half, getWidth() - half, getHeight() - half,
+                    dp(40), dp(40), paint);
         }
     }
 
